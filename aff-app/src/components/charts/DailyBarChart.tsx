@@ -14,9 +14,11 @@ export function DailyBarChart({
   data,
 }: {
   title: string;
-  unit: (n: number) => string; // « 3 clics »
+  /** Unité au singulier et au pluriel (« 1 clic », « 3 clics ») : du texte, sérialisable depuis le serveur. */
+  unit: { one: string; other: string };
   data: { day: string; value: number }[];
 }) {
+  const withUnit = (n: number) => `${n} ${n > 1 ? unit.other : unit.one}`;
   const total = data.reduce((s, d) => s + d.value, 0);
   const label = (day: string) => format(parseISO(day), "EEE d MMM", { locale: fr });
   return (
@@ -55,7 +57,7 @@ export function DailyBarChart({
                 return (
                   <div className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px]">
                     <div className="text-muted">{label(p.day)}</div>
-                    <strong>{unit(p.value)}</strong>
+                    <strong>{withUnit(p.value)}</strong>
                   </div>
                 );
               }}
@@ -70,7 +72,7 @@ export function DailyBarChart({
           {data.map((d) => (
             <tr key={d.day}>
               <th scope="row">{label(d.day)}</th>
-              <td>{unit(d.value)}</td>
+              <td>{withUnit(d.value)}</td>
             </tr>
           ))}
         </tbody>

@@ -175,8 +175,9 @@ export const fr = {
     trafficTitle: "Trafic des 14 derniers jours",
     chartClicks: "Clics sur les liens des affiliés",
     chartOrders: "Commandes reçues",
-    clicks: (n: number) => `${n} clic${n > 1 ? "s" : ""}`,
-    orders: (n: number) => `${n} commande${n > 1 ? "s" : ""}`,
+    // Libellés passés au graphique (composant client) : du texte, pas de fonction.
+    clicksUnit: { one: "clic", other: "clics" },
+    ordersUnit: { one: "commande", other: "commandes" },
     topAffiliates: "Meilleurs affiliés",
     noTopAffiliates: "Tes meilleurs affiliés apparaîtront ici après les premières ventes.",
     sales: (n: number) => `${n} vente${n > 1 ? "s" : ""}`,
