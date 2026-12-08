@@ -53,7 +53,7 @@ Numéros fictifs : admin `+22890000001`, boutiques `+22890000011` (Akwaba Style)
 
 - [x] Phase 1 — Fondations : projet, thème, env, Prisma + Supabase, migrations, RLS, seed, accueil
 - [x] Phase 2 — Authentification et profils
-- [ ] Phase 3 — Boutique
+- [x] Phase 3 — Boutique
 - [ ] Phase 4 — Affilié
 - [ ] Phase 5 — Liens et commandes
 - [ ] Phase 6 — Grand livre et commissions

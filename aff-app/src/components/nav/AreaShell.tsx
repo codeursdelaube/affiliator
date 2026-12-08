@@ -22,6 +22,7 @@ export function AreaShell({
   bottomNav,
   accountHref,
   variant = "light",
+  sideHeader,
   children,
 }: {
   role: Role;
@@ -30,6 +31,8 @@ export function AreaShell({
   bottomNav?: readonly NavItem[];
   accountHref: string;
   variant?: "light" | "admin";
+  /** En-tête du menu latéral (par défaut : logo). */
+  sideHeader?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -38,7 +41,7 @@ export function AreaShell({
         items={nav}
         root={root}
         variant={variant}
-        header={<Logo href={root} />}
+        header={sideHeader ?? <Logo href={root} />}
         footer={
           <Suspense fallback={null}>
             <AccountFooter current={role} variant={variant} />

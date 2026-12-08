@@ -45,3 +45,6 @@ export const PRODUCT_CATEGORIES = [
 ] as const;
 
 export type CategorySlug = (typeof PRODUCT_CATEGORIES)[number]["slug"];
+
+/** Nombre maximum de photos par produit. */
+export const MAX_PRODUCT_IMAGES = 6;

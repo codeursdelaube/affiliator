@@ -92,6 +92,7 @@
   --color-photo: #dde7df; /* fond « Photo du produit » */
   --color-wa-chat: #ece5dd; /* fond conversation WhatsApp */
   --color-wa-bubble: #dcf8c6; /* bulle envoyée */
+  --color-chart: #109466; /* barres des graphiques : passe les contrôles dataviz (chroma, contraste) */
 }
 
 @layer base {

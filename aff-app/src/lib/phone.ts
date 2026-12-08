@@ -71,3 +71,10 @@ export function maskPhone(phone: string): string {
   const parts = formatted.split(" ");
   return parts.map((p, i) => (i === 0 || i >= parts.length - 2 ? p : "••")).join(" ");
 }
+
+/** +22890123456 → { country: "TG", national: "90123456" } (pour préremplir PhoneInput). */
+export function splitE164(phone: string | null | undefined): { country: string; national: string } {
+  const country = phone ? COUNTRIES.find((c) => phone.startsWith(`+${c.dial}`)) : undefined;
+  if (!phone || !country) return { country: DEFAULT_COUNTRY, national: "" };
+  return { country: country.code, national: phone.slice(country.dial.length + 1) };
+}
