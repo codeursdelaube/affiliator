@@ -115,3 +115,15 @@ export async function createReport(productId: string, reason: string): Promise<b
   await db.report.create({ data: { productId, reason } });
   return true;
 }
+
+/** Message de contact traité (réponse envoyée hors de l'app). */
+export async function closeContactMessage(adminId: string, messageId: string): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const moved = await tx.contactMessage.updateMany({
+      where: { id: messageId, status: "OPEN" },
+      data: { status: "DONE", handledById: adminId, handledAt: new Date() },
+    });
+    if (moved.count !== 1) throw new AdminError("conflict");
+    await audit(adminId, "contact.done", `contact:${messageId}`, undefined, tx);
+  });
+}

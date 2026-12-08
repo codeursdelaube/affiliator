@@ -95,6 +95,13 @@ En fin de phase : `lint`, `typecheck`, `test` doivent passer, puis commit `feat:
 - Produit retiré (`blockedAt`) : exclu de la vitrine, du catalogue affiliés, des commandes et de `/p/[code]`. Signalement visiteur sur la page produit (`reportProductAction`, limite `reportsPerClient`).
 - Anti-fraude (`getFraudSignals`, seuils `FRAUD_RULES`) : signaux à vérifier à la main, aucune sanction automatique. Règles pures : `src/lib/admin-rules.ts` (CSV protégé contre l'injection de formules).
 
+## Finitions (phase 9)
+
+- Pages `/contact` (formulaire sans compte ⇒ `ContactMessage`, limite `contactPerClient`, champ piège anti-robots ; traités dans `/admin/messages`) et `/confidentialite`.
+- En-têtes de sécurité dans `next.config.ts` (`frame-ancestors 'none'`, nosniff, HSTS, Permissions-Policy ; `no-referrer` sur `/commande/*`). Pas de CSP de scripts (imposerait un nonce et des pages dynamiques).
+- PWA : `src/app/manifest.ts`, icônes générées (`src/app/icon.tsx` : 192, 512, maskable ; `apple-icon.tsx`). `robots.ts` (espaces privés exclus) et `sitemap.ts` (vitrines actives, `use cache` 1 h).
+- `not-found.tsx` et `error.tsx` globaux en français.
+
 ## Variables d'environnement
 
 Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`, **jamais exposées au navigateur** (pas de `NEXT_PUBLIC_` pour Supabase : le navigateur n'appelle jamais l'API Supabase ; seule exception, la redirection de connexion Google passe par le domaine Supabase). L'app refuse de démarrer si une variable obligatoire manque (`src/instrumentation.ts`) ; `SKIP_ENV_VALIDATION=1` uniquement pour lint/CI. SasPay hors production = **sandbox obligatoire** (vérifié au démarrage).

@@ -58,6 +58,14 @@ Ces comptes sont liés à des numéros fictifs et servent de **données** (bouti
 - **Versements SasPay** : l'IP du serveur doit être déclarée en liste blanche chez SasPay. Choisir un hébergement avec une **IP de sortie fixe** (ou un proxy sortant dédié) pour les appels de versement.
 - Les routes `/api/cron/*` sont protégées par `CRON_SECRET` ; Vercel appelle `/api/cron/daily` chaque nuit (réception auto, validation des commissions, réconciliation SasPay).
 
+### Avant le lancement
+
+- Faire relire `/conditions` et `/confidentialite` par un juriste (`TODO(juridique)` dans le code).
+- Variables SasPay et Brevo de production sur Vercel, puis redéployer.
+- IP de sortie fixe pour les versements SasPay (voir ci-dessus).
+- Crons horaires (plan Vercel Pro) au lieu de quotidiens.
+- Vérifier l'installation PWA sur un vrai téléphone Android (Chrome) et iPhone (Safari, « Sur l'écran d'accueil »).
+
 ### Brancher SasPay (recharges et retraits)
 
 1. Tableau de bord SasPay : créer une clé secrète **sandbox** (`sk_test_…`, portée `BOTH`) → variable `SASPAY_SECRET_KEY` (Vercel, marquée *Sensitive*). `SASPAY_API_BASE_URL` reste `https://sandbox-api.saspay.me` tant qu'on teste.
@@ -82,4 +90,4 @@ Avant le premier retrait, l'affilié confirme son numéro par un code SMS. Brevo
 - [x] Phase 6 — Grand livre et commissions
 - [x] Phase 7 — SasPay
 - [x] Phase 8 — Administration et confiance
-- [ ] Phase 9 — Finitions
+- [x] Phase 9 — Finitions

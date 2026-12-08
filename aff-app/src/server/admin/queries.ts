@@ -19,15 +19,17 @@ export type AdminBadges = Record<string, { text: string; tone: "gold" | "danger"
 export async function getAdminBadges(): Promise<AdminBadges> {
   const profile = await getCurrentProfile();
   if (!profile || profile.status !== "ACTIVE" || !profile.roles.includes("ADMIN")) return {};
-  const [toVerify, disputes, reports] = await Promise.all([
+  const [toVerify, disputes, reports, messages] = await Promise.all([
     db.shop.count({ where: { verified: false, status: "ACTIVE" } }),
     db.dispute.count({ where: { status: "OPEN" } }),
     db.report.count({ where: { status: "OPEN" } }),
+    db.contactMessage.count({ where: { status: "OPEN" } }),
   ]);
   const badges: AdminBadges = {};
   if (toVerify) badges["/admin/boutiques"] = { text: `${toVerify} à vérifier`, tone: "gold" };
   if (reports) badges["/admin/moderation"] = { text: String(reports), tone: "gold" };
   if (disputes) badges["/admin/litiges"] = { text: String(disputes), tone: "danger" };
+  if (messages) badges["/admin/messages"] = { text: String(messages), tone: "gold" };
   return badges;
 }
 
@@ -468,6 +470,18 @@ export async function getLedgerExport(from: Date, to: Date, max = 20_000) {
       account: { select: { kind: true, profileId: true, profile: { select: { fullName: true } } } },
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// Messages de contact
+// ---------------------------------------------------------------------------
+
+export async function getContactMessages() {
+  const [open, done] = await Promise.all([
+    db.contactMessage.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "asc" }, take: PAGE_SIZE }),
+    db.contactMessage.findMany({ where: { status: "DONE" }, orderBy: { handledAt: "desc" }, take: 20 }),
+  ]);
+  return { open, done };
 }
 
 // ---------------------------------------------------------------------------

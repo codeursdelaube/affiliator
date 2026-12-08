@@ -8,6 +8,7 @@ import { requireRole } from "@/server/auth";
 import { AdminError, resolveDispute } from "@/server/admin/disputes";
 import {
   blockProduct,
+  closeContactMessage,
   dismissReport,
   setProfileStatus,
   setShopStatus,
@@ -161,5 +162,18 @@ export async function settingsAction(_prev: AdminState, fd: FormData): Promise<A
     return done(null, t.admin.settings.saved(n));
   } catch (error) {
     return fail(error, "settingsAction");
+  }
+}
+
+export async function closeContactAction(_prev: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await guard();
+  if ("status" in g) return g;
+  const parsed = z.object({ messageId: id }).safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { status: "error", message: c.invalid };
+  try {
+    await closeContactMessage(g.adminId, parsed.data.messageId);
+    return done();
+  } catch (error) {
+    return fail(error, "closeContactAction");
   }
 }

@@ -30,7 +30,8 @@ export default function ConditionsPage() {
           title: "Ton compte",
           body: (
             <ul className={list}>
-              <li>Un compte est rattaché à un numéro de téléphone unique, vérifié par un code SMS.</li>
+              <li>Connexion avec Google ou par un code reçu par email ; un numéro WhatsApp est demandé à l’inscription.</li>
+              <li>Le numéro de retrait mobile money est vérifié par un code SMS avant le premier retrait.</li>
               <li>Un même compte peut être boutique et affilié.</li>
               <li>Il faut avoir 18 ans pour retirer de l’argent.</li>
               <li>
@@ -102,8 +103,8 @@ export default function ConditionsPage() {
           title: "Données personnelles",
           body: (
             <p className="m-0">
-              Nous collectons le minimum : nom, téléphone, ville. Nous ne stockons jamais ton adresse IP
-              complète.
+              Nous collectons le minimum : nom, email, téléphone, ville. Nous ne stockons jamais ton adresse IP
+              complète. Détails dans la <Link href="/confidentialite">politique de confidentialité</Link>.
             </p>
           ),
         },
