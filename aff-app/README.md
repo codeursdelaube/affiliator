@@ -72,7 +72,7 @@ Ces comptes sont liés à des numéros fictifs et servent de **données** (bouti
 2. Webhooks SasPay : URL `https://affiliator-tg.vercel.app/api/webhooks/saspay`, événements `transaction.success`, `transaction.failed`, `transaction.cancelled`. Copier le secret de signature (affiché une seule fois) → `SASPAY_WEBHOOK_SECRET`.
 3. Versements : activer les payouts sur le compte SasPay et déclarer l'IP de sortie du serveur (liste blanche), sinon `403 ip_not_whitelisted` (le retrait échoue proprement et l'argent revient à l'affilié).
 4. Sandbox : le dernier chiffre du numéro décide de l'issue (0 succès, 1 échec, 2 solde insuffisant, 9 reste en attente).
-5. Production : clé `sk_live_…` **et** `SASPAY_API_BASE_URL=https://api.saspay.me`.
+5. Production : clé `sk_live_…` **et** `SASPAY_API_BASE_URL=https://api.saspay.me` (l'app refuse de démarrer si la clé et l'hôte ne sont pas du même mode). Les préversions Vercel restent en sandbox.
 
 Le crédit d'une recharge n'est jamais accordé au retour du navigateur : seulement après webhook signé **et** vérification par l'API SasPay (ou réconciliation quotidienne).
 

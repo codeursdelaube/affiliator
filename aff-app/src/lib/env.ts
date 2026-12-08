@@ -58,6 +58,14 @@ export function validateEnv(): ServerEnv {
       "SASPAY_API_BASE_URL doit pointer vers la sandbox SasPay hors production : l'hôte de production traite toute requête comme réelle.",
     );
   }
+  // Clé et hôte du même mode : sk_live_ ⇒ API réelle, sk_test_ ⇒ sandbox (sinon chaque appel échoue).
+  const key = env.SASPAY_SECRET_KEY;
+  const sandbox = env.SASPAY_API_BASE_URL.includes("sandbox");
+  if (key && ((key.startsWith("sk_live_") && sandbox) || (key.startsWith("sk_test_") && !sandbox))) {
+    throw new Error(
+      "SASPAY_SECRET_KEY et SASPAY_API_BASE_URL ne sont pas du même mode : sk_live_ avec https://api.saspay.me, sk_test_ avec la sandbox.",
+    );
+  }
   return env;
 }
 
