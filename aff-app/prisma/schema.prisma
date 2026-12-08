@@ -1,0 +1,420 @@
+// Affiliator — schéma de données.
+// Montants : entiers en FCFA (pas de centimes). Taux : points de base (1000 = 10 %).
+// Le grand livre (LedgerAccount / LedgerTransaction / LedgerLine) n'est écrit QUE par src/server/ledger/.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SHOP
+  AFFILIATE
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+
+enum CommissionType {
+  PERCENT
+  FIXED
+}
+
+enum MembershipStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXCLUDED
+}
+
+enum OrderStatus {
+  NEW
+  CONFIRMED
+  DELIVERED
+  RECEIVED
+  VALIDATED
+  CANCELLED
+  DISPUTED
+}
+
+enum CommissionStatus {
+  ESTIMATED
+  LOCKED
+  MATURING
+  AVAILABLE
+  RELEASED
+  FROZEN
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
+enum LedgerAccountKind {
+  SHOP_AVAILABLE // argent rechargé par la boutique, utilisable
+  SHOP_LOCKED // commissions bloquées sur des commandes en cours
+  AFFILIATE_AVAILABLE // gains de l'affilié, retirables
+  AFFILIATE_PAYOUT_PENDING // retrait en cours de traitement
+  PLATFORM_REVENUE // part de la plateforme
+  SASPAY_EXTERNAL // contrepartie : argent entré ou sorti via SasPay
+}
+
+enum AttributionSource {
+  LINK
+  PROMO_CODE
+}
+
+enum DisputeStatus {
+  OPEN
+  RESOLVED_AFFILIATE
+  RESOLVED_SHOP
+}
+
+enum ReportStatus {
+  OPEN
+  DISMISSED
+  ACTIONED
+}
+
+model Profile {
+  id                   String        @id @db.Uuid // = auth.users.id de Supabase
+  phone                String        @unique
+  fullName             String
+  city                 String?
+  avatarUrl            String?
+  birthDate            DateTime?     @db.Date
+  roles                Role[]
+  status               AccountStatus @default(ACTIVE)
+  charterAcceptedAt    DateTime?
+  payoutPhone          String? // numéro mobile money de retrait
+  payoutPhoneChangedAt DateTime?
+  promoCode            String?       @unique // code promo personnel de l'affilié, ex. KOFFI10
+  shop                 Shop?
+  memberships          ProgramMembership[]
+  links                AffiliateLink[]
+  commissions          Commission[]
+  ledgerAccounts       LedgerAccount[]
+  payments             Payment[]
+  payouts              Payout[]
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+}
+
+model Shop {
+  id          String            @id @default(cuid())
+  ownerId     String            @unique @db.Uuid
+  owner       Profile           @relation(fields: [ownerId], references: [id])
+  name        String
+  slug        String            @unique
+  logoUrl     String?
+  description String?
+  whatsapp    String
+  city        String?
+  verified    Boolean           @default(false)
+  status      AccountStatus     @default(ACTIVE)
+  products    Product[]
+  program     AffiliateProgram?
+  orders      Order[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([status])
+}
+
+model Product {
+  id          String          @id @default(cuid())
+  shopId      String
+  shop        Shop            @relation(fields: [shopId], references: [id])
+  title       String
+  description String?
+  price       Int
+  category    String
+  available   Boolean         @default(true)
+  visible     Boolean         @default(true)
+  inProgram   Boolean         @default(true) // concerné par l'affiliation
+  images      ProductImage[]
+  links       AffiliateLink[]
+  orders      Order[]
+  reports     Report[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([shopId, visible])
+  @@index([category, visible])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId, position])
+}
+
+model AffiliateProgram {
+  id               String              @id @default(cuid())
+  shopId           String              @unique
+  shop             Shop                @relation(fields: [shopId], references: [id])
+  type             CommissionType
+  value            Int // pourcentage (ex. 10) ou montant fixe en FCFA
+  validationDays   Int                 @default(7)
+  requiresApproval Boolean             @default(false)
+  active           Boolean             @default(true)
+  memberships      ProgramMembership[]
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+}
+
+model ProgramMembership {
+  id          String           @id @default(cuid())
+  programId   String
+  program     AffiliateProgram @relation(fields: [programId], references: [id])
+  affiliateId String           @db.Uuid
+  affiliate   Profile          @relation(fields: [affiliateId], references: [id])
+  status      MembershipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([programId, affiliateId])
+  @@index([affiliateId, status])
+}
+
+model AffiliateLink {
+  id          String   @id @default(cuid())
+  code        String   @unique // code court du lien /p/[code]
+  affiliateId String   @db.Uuid
+  affiliate   Profile  @relation(fields: [affiliateId], references: [id])
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  clicks      Click[]
+  orders      Order[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([affiliateId, productId])
+}
+
+model Click {
+  id          String        @id @default(cuid())
+  linkId      String
+  link        AffiliateLink @relation(fields: [linkId], references: [id])
+  fingerprint String // hash(IP tronquée + user-agent + sel) — jamais l'IP complète
+  isBot       Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([linkId, fingerprint, createdAt])
+}
+
+model Order {
+  id            String             @id @default(cuid())
+  number        String             @unique // lisible, ex. CMD-7K2F9Q
+  shopId        String
+  shop          Shop               @relation(fields: [shopId], references: [id])
+  productId     String
+  product       Product            @relation(fields: [productId], references: [id])
+  linkId        String?
+  link          AffiliateLink?     @relation(fields: [linkId], references: [id])
+  attributedVia AttributionSource?
+  customerName  String
+  customerPhone String
+  customerCity  String?
+  note          String?
+  quantity      Int                @default(1)
+  unitPrice     Int // figé à la création
+  status        OrderStatus        @default(NEW)
+  confirmToken  String             @unique // jeton du lien de confirmation client
+  confirmedAt   DateTime?
+  deliveredAt   DateTime?
+  receivedAt    DateTime?
+  cancelledAt   DateTime?
+  commission    Commission?
+  disputes      Dispute[]
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([shopId, status])
+  @@index([linkId])
+  @@index([customerPhone, createdAt])
+  @@index([status, deliveredAt])
+}
+
+model Commission {
+  id              String           @id @default(cuid())
+  orderId         String           @unique
+  order           Order            @relation(fields: [orderId], references: [id])
+  affiliateId     String           @db.Uuid
+  affiliate       Profile          @relation(fields: [affiliateId], references: [id])
+  affiliateAmount Int // ce que gagne l'affilié
+  platformFee     Int // part plateforme, payée EN PLUS par la boutique
+  rateType        CommissionType // figé
+  rateValue       Int // figé
+  platformRateBps Int // figé, ex. 1000 = 10 %
+  status          CommissionStatus @default(ESTIMATED)
+  maturesAt       DateTime? // date de passage en AVAILABLE
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([status, maturesAt])
+  @@index([affiliateId, status])
+}
+
+model LedgerAccount {
+  id        String            @id @default(cuid())
+  kind      LedgerAccountKind
+  profileId String?           @db.Uuid // null pour les comptes plateforme
+  profile   Profile?          @relation(fields: [profileId], references: [id])
+  balance   Int               @default(0) // cache, mis à jour dans la même transaction que les lignes
+  lines     LedgerLine[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([kind, profileId])
+}
+
+model LedgerTransaction {
+  id             String       @id @default(cuid())
+  type           String // TOPUP | LOCK | RELEASE | VALIDATE | PAYOUT_REQUEST | PAYOUT_SUCCESS | PAYOUT_FAIL | ADJUSTMENT
+  idempotencyKey String       @unique
+  orderId        String?
+  paymentId      String?
+  payoutId       String?
+  memo           String?
+  lines          LedgerLine[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([orderId])
+}
+
+model LedgerLine {
+  id            String            @id @default(cuid())
+  transactionId String
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id])
+  accountId     String
+  account       LedgerAccount     @relation(fields: [accountId], references: [id])
+  amount        Int // signé ; la somme des lignes d'une transaction = 0
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([accountId, createdAt])
+  @@index([transactionId])
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  profileId      String        @db.Uuid // la boutique qui recharge
+  profile        Profile       @relation(fields: [profileId], references: [id])
+  amount         Int
+  status         PaymentStatus @default(PENDING)
+  providerRef    String?       @unique
+  idempotencyKey String        @unique
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([profileId, createdAt])
+}
+
+model Payout {
+  id             String       @id @default(cuid())
+  profileId      String       @db.Uuid // l'affilié
+  profile        Profile      @relation(fields: [profileId], references: [id])
+  amount         Int
+  phone          String
+  status         PayoutStatus @default(PENDING)
+  providerRef    String?      @unique
+  idempotencyKey String       @unique
+  failureReason  String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([profileId, status])
+}
+
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  provider    String    @default("saspay")
+  eventId     String?   @unique
+  type        String
+  payload     Json
+  signatureOk Boolean
+  processedAt DateTime?
+  error       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Dispute {
+  id         String        @id @default(cuid())
+  orderId    String
+  order      Order         @relation(fields: [orderId], references: [id])
+  openedById String        @db.Uuid
+  reason     String
+  status     DisputeStatus @default(OPEN)
+  resolution String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status])
+}
+
+model Report {
+  id        String       @id @default(cuid())
+  productId String
+  product   Product      @relation(fields: [productId], references: [id])
+  reason    String
+  status    ReportStatus @default(OPEN)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([status])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String   @db.Uuid
+  action    String
+  target    String
+  data      Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([actorId, createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Limitation de débit simple (fenêtre fixe) : OTP, connexion, clics, commandes.
+model RateLimit {
+  key         String   @id // ex. "otp:+22507..." ou "order:<empreinte>"
+  count       Int      @default(0)
+  windowStart DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

@@ -1,0 +1,95 @@
+@AGENTS.md
+
+# Affiliator — plateforme d'affiliation par WhatsApp
+
+Des **boutiques** publient des produits et un programme d'affiliation ; des **affiliés** (jeunes) les partagent sur WhatsApp avec un **lien unique** ; une vente confirmée rapporte une **commission** prélevée sur le **portefeuille prépayé** de la boutique, retirable vers **mobile money** via **SasPay**. Le prix des produits ne passe PAS par l'app (le client paie la boutique) : seules les commissions y passent.
+
+Interface en **français**, mobile d'abord (360 px), PWA. Cahier des charges complet : `PROMPT_CLAUDE_CODE.md` (fourni par le porteur du projet, hors dépôt). Avancement par phases (1 → 9), un commit par phase.
+
+## Stack
+
+Next.js 16 (App Router, `cacheComponents` activé, `proxy.ts` remplace `middleware.ts`) · TypeScript strict · Tailwind 4 + daisyUI 5 (thèmes `affiliator` / `affiliator-dark` dans `src/app/globals.css`) · lucide-react (taille 20, trait 1.75) · motion (`motion/react`, sobre, respecte reduced-motion) · Supabase (Postgres, Auth téléphone + OTP, Storage) · Prisma 7 (`prisma.config.ts`, client généré dans `src/generated/prisma`, adaptateur `@prisma/adapter-pg`) · zod 4 · react-hook-form · nanoid · date-fns (fr) · Vitest · Playwright.
+
+Avec `cacheComponents`, toute lecture de cookies/session/base doit être sous `<Suspense>` ou dans un composant `use cache` : lire `node_modules/next/dist/docs/` en cas de doute.
+
+## Commandes (dans `aff-app/`)
+
+```bash
+npm run dev            # serveur de dev (valide l'env au démarrage)
+npm run build          # build de production
+npm run lint           # ESLint
+npm run typecheck      # tsc --noEmit
+npm run test           # Vitest (logique métier)
+npm run test:e2e       # Playwright (PW_CHANNEL=msedge pour utiliser Edge sous Windows)
+npm run db:migrate     # prisma migrate deploy (URL DIRECT_URL)
+npm run db:seed        # seed idempotent : 1 admin, 2 boutiques, 9 produits, 3 affiliés
+npm run db:studio
+```
+
+En fin de phase : `lint`, `typecheck`, `test` doivent passer, puis commit `feat: …`.
+
+## Organisation
+
+- `src/app` — routes ; groupes prévus `(public)`, `(client)`, `(shop)`, `(affiliate)`, `(admin)`.
+- `src/server/` — code serveur uniquement (`import "server-only"`) : `db.ts` (Prisma), `ledger/` (grand livre), `saspay/` (client SasPay).
+- `src/lib/` — `env.ts` (validation zod, serveur), `format.ts` (FCFA, dates), `codes.ts` (nanoid), `supabase/`, `i18n/fr.ts` (TOUS les textes d'interface).
+- `src/config/settings.ts` — valeurs par défaut des paramètres, catégories.
+- `src/content/demo.ts` — données de démo (seed + vitrine statique).
+- `prisma/migrations/` — `init` (généré) + `security_rls_triggers` (écrit à la main : RLS, immutabilité du grand livre, trigger Profile, buckets, paramètres).
+
+## Variables d'environnement
+
+Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`, **jamais exposées au navigateur** (pas de `NEXT_PUBLIC_` pour Supabase : le navigateur ne parle jamais à Supabase directement). L'app refuse de démarrer si une variable obligatoire manque (`src/instrumentation.ts`) ; `SKIP_ENV_VALIDATION=1` uniquement pour lint/CI. SasPay hors production = **sandbox obligatoire** (vérifié au démarrage).
+
+## Sécurité (non négociable)
+
+- Toute écriture passe par le serveur (Server Actions / routes API). Chaque action vérifie : utilisateur, **rôle**, et **propriété de la ressource**. Toute entrée validée par zod.
+- RLS activé sur toutes les tables, sans politique : l'API REST Supabase ne voit rien ; seul Prisma (rôle propriétaire) lit/écrit.
+- Jamais d'IP complète stockée : empreinte = hash(IP tronquée + UA + `FINGERPRINT_SALT`).
+- Limitation de débit (table `RateLimit`) sur OTP, connexion, clics, commandes.
+- Journal d'audit (`AuditLog`) pour chaque action admin.
+
+## Règles métier (section 6 du cahier des charges)
+
+**Liens et attribution**
+- Lien `/p/[code]`, code 8 caractères nanoid sans `0 O 1 l I` (`newLinkCode`).
+- Ouverture : enregistrer le clic, poser le cookie `aff` (httpOnly, 30 jours, id du lien), rediriger vers `/b/[shopSlug]/[productId]`.
+- Un clic compte une fois par empreinte, par lien, par 24 h. Robots (aperçu WhatsApp, Facebook, crawlers) : `isBot`, non comptés.
+- Attribution : **code promo saisi > cookie du dernier lien > aucune**. Sans affilié, pas de commission.
+- **Auto-achat interdit** : téléphone client = téléphone affilié ⇒ pas de commission.
+- Le lien n'attribue que si l'affilié est `ACCEPTED` et le programme actif.
+
+**Cycle commande → commission** (`c` = commission affilié, `f` = part plateforme)
+
+| Événement | Commande | Commission | Grand livre |
+|---|---|---|---|
+| Formulaire client | `NEW` | `ESTIMATED` | — |
+| Boutique confirme | `CONFIRMED` | `LOCKED` | `SHOP_AVAILABLE −(c+f)`, `SHOP_LOCKED +(c+f)` |
+| Boutique livre | `DELIVERED` | `LOCKED` | — (lien de confirmation au client) |
+| Client confirme ou 72 h sans contestation | `RECEIVED` | `MATURING`, `maturesAt = now + validationDays` | — |
+| `maturesAt` atteint sans litige (cron) | `VALIDATED` | `AVAILABLE` | `SHOP_LOCKED −(c+f)`, `AFFILIATE_AVAILABLE +c`, `PLATFORM_REVENUE +f` |
+| Annulation avant `VALIDATED` | `CANCELLED` | `RELEASED` | si bloquée : `SHOP_LOCKED −(c+f)`, `SHOP_AVAILABLE +(c+f)` |
+| Litige | `DISPUTED` | `FROZEN` | — ; décision admin ⇒ validation ou libération |
+
+- Confirmation possible seulement si `SHOP_AVAILABLE ≥ c + f` (sinon message + bouton « Recharger »). Sous le seuil d'alerte : notification ; à 0 : produits masqués du catalogue affiliés.
+- Calcul (fonction pure testée) : `PERCENT` → `c = floor(unitPrice × qty × value / 100)` ; `FIXED` → `c = value × qty` ; `f = ceil(c × platformRateBps / 10000)`. Tout est **figé** dans `Commission` à la création de la commande.
+- Paramètres (`Setting`) : `platformRateBps` 1000, `minTopup` 5000, `minPayout` 2000, `defaultValidationDays` 7, `autoReceiveHours` 72, `shopLowBalanceAlert` 2000, `maxOrdersPerCustomerPerDay` 5, `saspayFeesPaidBy` (TODO).
+
+## Argent et SasPay (section 7 — zéro tolérance)
+
+- Montants = **entiers FCFA**, jamais de flottants.
+- Toute variation = une `LedgerTransaction` dont les lignes **somment à 0**, dans une transaction Prisma (`Serializable` ou `SELECT … FOR UPDATE` sur les comptes).
+- Lignes **jamais modifiées ni supprimées** (trigger SQL qui bloque) ; correction = transaction inverse `ADJUSTMENT`.
+- `LedgerAccount.balance` mis à jour dans la même transaction ; aucun solde négatif sauf `SASPAY_EXTERNAL` (contrainte CHECK en base).
+- `idempotencyKey` unique par transaction (`lock:<orderId>`, `validate:<orderId>`, `topup:<paymentId>`…) : rejouer ne fait rien.
+- **Seul `src/server/ledger/` écrit dans les tables du grand livre** (`postTransaction()`, `getBalance()`, une fonction par opération).
+- Flux : recharge (`Payment` PENDING → page SasPay → **webhook** ⇒ `TOPUP` : `SASPAY_EXTERNAL −m`, `SHOP_AVAILABLE +m`) ; retrait (≥ `minPayout`, ≤ solde, un seul en cours, numéro non modifié depuis 48 h, 18 ans+ ⇒ `PAYOUT_REQUEST` : `AFFILIATE_AVAILABLE −m`, `AFFILIATE_PAYOUT_PENDING +m`) ; succès ⇒ `PAYOUT_SUCCESS` : `PAYOUT_PENDING −m`, `SASPAY_EXTERNAL +m` ; échec ⇒ `PAYOUT_FAIL` : `PAYOUT_PENDING −m`, `AFFILIATE_AVAILABLE +m` + notification.
+- **Lire https://docs.saspay.me avant d'écrire le client SasPay** ; n'inventer aucun endpoint ni champ ; réutiliser `reference/saspay/` s'il existe.
+- En-tête `Idempotency-Key` sur paiements, versements, relances.
+- Webhook `/api/webhooks/saspay` : corps brut → signature HMAC → horodatage < 5 min → stockage `WebhookEvent` AVANT traitement → ignorer si déjà traité → traitement en transaction → 200 (500 en cas d'erreur pour relance).
+- **Jamais de crédit au retour navigateur** : la page de retour affiche « paiement en cours de vérification ».
+- Versements : IP de sortie fixe en liste blanche SasPay. Frais SasPay : paramètre, pas de % en dur.
+
+## Points ouverts (TODO, ne pas inventer)
+
+Pays de lancement et devise (XOF/XAF) · clés SasPay · activation des payouts SasPay · frais SasPay et qui les paie · fournisseur SMS OTP · hébergeur avec IP de sortie fixe.

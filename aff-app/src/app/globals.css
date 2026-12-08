@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@plugin "daisyui" {
+  themes: false;
+}
+
+/*
+ * Thème clair Affiliator — vert WhatsApp + jaune foncé, fond clair.
+ * Le vert vif (#25D366) sert aux décors ; le vert profond (primary) porte le texte blanc
+ * avec un contraste conforme WCAG AA.
+ */
+@plugin "daisyui/theme" {
+  name: "affiliator";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #f5f7f6;
+  --color-base-300: #e7ecea;
+  --color-base-content: #13201a;
+
+  --color-primary: #0a7f4f;
+  --color-primary-content: #ffffff;
+  --color-secondary: #c98a00;
+  --color-secondary-content: #1d1400;
+  --color-accent: #25d366;
+  --color-accent-content: #05301a;
+  --color-neutral: #1f2d27;
+  --color-neutral-content: #f3f7f5;
+
+  --color-info: #2563eb;
+  --color-info-content: #ffffff;
+  --color-success: #128c4a;
+  --color-success-content: #ffffff;
+  --color-warning: #d99a00;
+  --color-warning-content: #1d1400;
+  --color-error: #d93636;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 1rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "affiliator-dark";
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+
+  --color-base-100: #111a16;
+  --color-base-200: #0c1310;
+  --color-base-300: #1d2a24;
+  --color-base-content: #e6efe9;
+
+  --color-primary: #25d366;
+  --color-primary-content: #04210f;
+  --color-secondary: #e0a412;
+  --color-secondary-content: #1d1400;
+  --color-accent: #4be08a;
+  --color-accent-content: #04210f;
+  --color-neutral: #24332c;
+  --color-neutral-content: #e6efe9;
+
+  --color-info: #60a5fa;
+  --color-info-content: #071a33;
+  --color-success: #34d27a;
+  --color-success-content: #04210f;
+  --color-warning: #f0b429;
+  --color-warning-content: #1d1400;
+  --color-error: #f87171;
+  --color-error-content: #2b0505;
+
+  --radius-selector: 1rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* Fonds pastel des cartes (style vitrine) */
+  --color-mint: #e8f8ef;
+  --color-mint-strong: #d3f3e1;
+  --color-sand: #fdf4dc;
+  --color-sand-strong: #f9e7b5;
+  --color-sky: #eaf1fb;
+  --color-blush: #fbefe9;
+  --color-whatsapp: #25d366;
+  --color-whatsapp-dark: #075e54;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-base-200 font-sans text-base-content antialiased;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
