@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { MessageCircle } from "lucide-react";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { ShopBar } from "@/components/storefront/ShopBar";
 import { ProductThumb } from "@/components/ui/ProductThumb";
-import { buttonClass } from "@/components/ui/Button";
+import { ATTRIBUTION_COOKIE } from "@/config/settings";
 import { formatFcfa } from "@/lib/format";
+import { t } from "@/lib/i18n/fr";
+import { whatsappTo } from "@/lib/orders";
+import { recommendingAffiliate } from "@/server/orders/service";
 import { getPublicProduct } from "@/server/public/storefront";
+import { OrderForm } from "./OrderForm";
 
 type Props = PageProps<"/b/[shopSlug]/[productId]">;
 
@@ -21,10 +26,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title, description, openGraph: { title, description, images: image ? [image] : [] } };
 }
 
-/**
- * Page produit publique. Phase 3 : présentation + contact WhatsApp de la boutique.
- * Le formulaire de commande et l'attribution arrivent en phase 5.
- */
+/** Affilié attribué par le cookie `aff` (lu une fois par requête). */
+const getRecommender = cache(async (productId: string) => {
+  const jar = await cookies();
+  return recommendingAffiliate(jar.get(ATTRIBUTION_COOKIE)?.value ?? null, productId);
+});
+
+/** Page produit publique (canevas ProduitClient) : présentation + formulaire de commande. */
 export default function ProductPage({ params }: Props) {
   return (
     <Suspense fallback={<div className="min-h-screen bg-bg" />}>
@@ -37,8 +45,7 @@ async function ProductView({ params }: { params: Props["params"] }) {
   const { shopSlug, productId } = await params;
   const product = await getPublicProduct(shopSlug, productId);
   if (!product) notFound();
-  const message = `Bonjour ${product.shop.name}, je suis intéressé(e) par « ${product.title} » (${formatFcfa(product.price)}).`;
-  const wa = `https://wa.me/${product.shop.whatsapp.replace(/^\+/, "")}?text=${encodeURIComponent(message)}`;
+  const question = `Bonjour ${product.shop.name}, j'ai une question sur « ${product.title} » (${formatFcfa(product.price)}).`;
 
   return (
     <div className="min-h-screen bg-bg">
@@ -63,19 +70,52 @@ async function ProductView({ params }: { params: Props["params"] }) {
           ) : null}
         </div>
         <div className="flex flex-col gap-4">
+          <Suspense fallback={null}>
+            <RecommendedBadge productId={product.id} />
+          </Suspense>
           <h1 className="m-0 text-[26px] leading-tight font-extrabold md:text-[30px]">{product.title}</h1>
           <strong className="font-display text-[28px] text-green-dark">{formatFcfa(product.price)}</strong>
-          {!product.available ? <p className="m-0 font-semibold text-danger">Rupture de stock</p> : null}
           {product.description ? (
             <p className="m-0 text-[15px] leading-relaxed whitespace-pre-line text-text-2">{product.description}</p>
           ) : null}
-          <a href={wa} className={buttonClass("whatsapp", "lg", "w-full")} rel="noopener">
-            <MessageCircle size={20} strokeWidth={2.2} aria-hidden="true" />
-            Écrire à la boutique sur WhatsApp
+          {product.available ? (
+            <Suspense
+              fallback={
+                <OrderForm shopSlug={product.shop.slug} productId={product.id} price={product.price} promoCode={null} />
+              }
+            >
+              <OrderSection shopSlug={product.shop.slug} productId={product.id} price={product.price} />
+            </Suspense>
+          ) : (
+            <p className="m-0 rounded-[14px] bg-danger-soft p-3.5 font-semibold text-danger">{t.order.unavailable}</p>
+          )}
+          <a
+            href={whatsappTo(product.shop.whatsapp, question)}
+            rel="noopener"
+            className="flex items-center justify-center gap-2 text-sm font-semibold"
+          >
+            <MessageCircle size={16} strokeWidth={2.2} aria-hidden="true" />
+            Une question ? Écris à la boutique
           </a>
-          <p className="m-0 text-[13px] text-muted">Tu règles directement avec la boutique.</p>
         </div>
       </main>
     </div>
+  );
+}
+
+async function RecommendedBadge({ productId }: { productId: string }) {
+  const recommender = await getRecommender(productId);
+  if (!recommender) return null;
+  return (
+    <span className="self-start rounded-full bg-gold-soft px-3 py-1 text-xs font-bold text-gold-ink">
+      {t.order.recommendedBy(recommender.firstName)}
+    </span>
+  );
+}
+
+async function OrderSection({ shopSlug, productId, price }: { shopSlug: string; productId: string; price: number }) {
+  const recommender = await getRecommender(productId);
+  return (
+    <OrderForm shopSlug={shopSlug} productId={productId} price={price} promoCode={recommender?.promoCode ?? null} />
   );
 }

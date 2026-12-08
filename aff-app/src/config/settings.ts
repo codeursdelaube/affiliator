@@ -25,6 +25,8 @@ export const APP_NAME = "Affiliator";
  */
 export const APP_DOMAIN = "affiliator-tg.vercel.app";
 
+/** Cookie d'attribution posé par /p/[code] (id du dernier lien ouvert). */
+export const ATTRIBUTION_COOKIE = "aff";
 /** Durée de vie du cookie d'attribution `aff` (jours). */
 export const ATTRIBUTION_COOKIE_DAYS = 30;
 /** Fenêtre de déduplication des clics (heures). */

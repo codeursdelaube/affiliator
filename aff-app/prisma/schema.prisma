@@ -371,7 +371,7 @@ model Dispute {
   id         String        @id @default(cuid())
   orderId    String
   order      Order         @relation(fields: [orderId], references: [id])
-  openedById String        @db.Uuid
+  openedById String?       @db.Uuid // null : ouvert par le client (sans compte) depuis le lien de confirmation
   reason     String
   status     DisputeStatus @default(OPEN)
   resolution String?
@@ -379,6 +379,7 @@ model Dispute {
   updatedAt  DateTime      @updatedAt
 
   @@index([status])
+  @@index([orderId])
 }
 
 model Report {

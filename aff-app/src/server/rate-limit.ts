@@ -31,4 +31,8 @@ export const LIMITS = {
   otpPerClient: [10, 60 * 60],
   verifyPerPhone: [6, 10 * 60],
   verifyPerEmail: [6, 10 * 60],
+  clicksPerClient: [60, 60 * 60],
+  ordersPerClient: [8, 60 * 60],
+  receiptPerClient: [10, 60 * 60],
+  shopOrderActions: [120, 60 * 60],
 } as const satisfies Record<string, readonly [number, number]>;

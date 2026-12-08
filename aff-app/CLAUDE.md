@@ -28,6 +28,7 @@ npm run build          # build de production
 npm run lint           # ESLint
 npm run typecheck      # tsc --noEmit
 npm run test           # Vitest via scripts/vitest.mjs (corrige le « c:\ » minuscule sous Windows)
+npm run test:integration # commandes + grand livre contre la base de DATABASE_URL (dev uniquement : crée des commandes de test)
 npm run test:e2e       # Playwright (PW_CHANNEL=msedge pour utiliser Edge sous Windows)
 npm run db:migrate     # prisma migrate deploy (URL DIRECT_URL)
 npm run db:seed        # seed idempotent : 1 admin, 2 boutiques, 9 produits, 3 affiliés
@@ -61,6 +62,15 @@ En fin de phase : `lint`, `typecheck`, `test` doivent passer, puis commit `feat:
 - Rejoindre (`joinProgramAction`) : programme ouvert ⇒ `ACCEPTED` + lien créé ; sur approbation ⇒ `PENDING`. Une adhésion existante n'est jamais modifiée par l'affilié.
 - Kit `/affilie/catalogue/[productId]` : lien court créé au besoin (`ensureAffiliateLink`, idempotent), code promo, texte (`shareMessage`), photos (partage natif), visuel 9:16 dessiné en canvas, bouton `wa.me`.
 - Règles pures testées : `src/lib/affiliate.ts`. Libellés de statut : `t.status`, pastilles `src/components/ui/StatusBadge.tsx`.
+
+## Liens et commandes (phase 5)
+
+- `/p/[code]` (`src/app/p/[code]/route.ts`) : redirection 302, cookie `aff` posé hors robots, clic enregistré après la réponse (`after`), dédoublonné par empreinte/24 h et limité en débit.
+- Page produit : badge « Recommandé par » + code promo prérempli si le cookie désigne un affilié éligible (`recommendingAffiliate`) ; formulaire `createOrderAction` (zod, E.164, limite par empreinte et `maxOrdersPerCustomerPerDay`).
+- Service `src/server/orders/service.ts` : `createOrder` (attribution promo > cookie, éligibilité, auto-achat, commission figée `ESTIMATED`), `applyShopAction` (confirm ⇒ `lockCommission`, cancel ⇒ `releaseCommission` ; transitions conditionnelles `updateMany … where status`), `markReceived` (MATURING, `maturesAt = now + validationDays` ; sans commission ⇒ VALIDATED), `reportProblem` (DISPUTED, commission FROZEN, `Dispute.openedById` null = client).
+- Pages client sans compte protégées par le jeton `confirmToken` (`?t=`, comparaison à temps constant, `noindex`, `no-referrer`) : `/commande/[numero]`, `/commande/[numero]/confirmer`.
+- Boutique : `/boutique/commandes` (filtres + recherche), `/boutique/commandes/[id]` (client, commission bloquée, suivi, lien de confirmation à envoyer).
+- Grand livre : `src/server/ledger/index.ts` (`postTransaction`, `lockCommission`, `releaseCommission`, `validateCommission`, `MONEY_TX`) ; règles pures `src/lib/ledger-rules.ts`.
 
 ## Variables d'environnement
 
