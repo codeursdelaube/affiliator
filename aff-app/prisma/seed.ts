@@ -10,6 +10,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Role } from "../src/generated/prisma/client";
 import { DEMO_ADMIN, DEMO_AFFILIATES, DEMO_PRODUCTS, DEMO_SHOPS } from "../src/content/demo";
 import { newLinkCode } from "../src/lib/codes";
+import { isProductionDatabase, PRODUCTION_DB_MESSAGE } from "../src/lib/database-role";
 import { accountId, postTransaction } from "../src/server/ledger";
 
 /** Recharge de démo de chaque boutique (FCFA), pour que ses produits apparaissent au catalogue. */
@@ -102,6 +103,7 @@ async function demoTopup(ownerId: string) {
 }
 
 async function main() {
+  if (await isProductionDatabase(required("DIRECT_URL"))) throw new Error(PRODUCTION_DB_MESSAGE);
   console.log("→ Administrateur");
   await ensureProfile({ ...DEMO_ADMIN, roles: ["ADMIN"] });
 

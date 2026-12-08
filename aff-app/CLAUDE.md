@@ -102,6 +102,12 @@ En fin de phase : `lint`, `typecheck`, `test` doivent passer, puis commit `feat:
 - PWA : `src/app/manifest.ts`, icônes générées (`src/app/icon.tsx` : 192, 512, maskable ; `apple-icon.tsx`). `robots.ts` (espaces privés exclus) et `sitemap.ts` (vitrines actives, `use cache` 1 h).
 - `not-found.tsx` et `error.tsx` globaux en français.
 
+## Production et dev séparés
+
+- Base de production marquée `Setting.databaseRole = "production"` (`src/lib/database-role.ts`) : `instrumentation.ts` (hors production), `prisma/seed.ts` et `tests/integration/guard.ts` refusent cette base. Ne jamais retirer ce marqueur.
+- `scripts/ops/prepare-live.mts` : nettoyage des données de démo avant LIVE (aperçu par défaut, `--confirm` pour exécuter, rejouable sans effet). Exécuté le 2026-12-08.
+- `env.ts` refuse une clé SasPay d'un autre mode que l'hôte (`sk_live_` ⇔ `https://api.saspay.me`).
+
 ## Variables d'environnement
 
 Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`, **jamais exposées au navigateur** (pas de `NEXT_PUBLIC_` pour Supabase : le navigateur n'appelle jamais l'API Supabase ; seule exception, la redirection de connexion Google passe par le domaine Supabase). L'app refuse de démarrer si une variable obligatoire manque (`src/instrumentation.ts`) ; `SKIP_ENV_VALIDATION=1` uniquement pour lint/CI. SasPay hors production = **sandbox obligatoire** (vérifié au démarrage).

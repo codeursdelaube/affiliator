@@ -58,6 +58,15 @@ Ces comptes sont liés à des numéros fictifs et servent de **données** (bouti
 - **Versements SasPay** : l'IP du serveur doit être déclarée en liste blanche chez SasPay. Choisir un hébergement avec une **IP de sortie fixe** (ou un proxy sortant dédié) pour les appels de versement.
 - Les routes `/api/cron/*` sont protégées par `CRON_SECRET` ; Vercel appelle `/api/cron/daily` chaque nuit (réception auto, validation des commissions, réconciliation SasPay).
 
+### Base de dev (séparée de la production)
+
+La base de production porte le marqueur `databaseRole = production` (posé par `scripts/ops/prepare-live.mts`, qui a aussi retiré les données de démo). Le serveur de dev, `db:seed` et `test:integration` **refusent de tourner dessus**.
+
+1. Supabase : créer un second projet (ex. `affiliator-dev`), même région.
+2. `.env.local` : remplacer `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWKS_URL` par ceux du projet de dev ; clé SasPay **`sk_test_…`** (jamais `sk_live_` en local).
+3. `npm run db:migrate` puis `npm run db:seed`.
+4. Supabase Auth du projet de dev : activer Google et l'email comme en production, URL de redirection `http://localhost:3000/auth/callback`.
+
 ### Avant le lancement
 
 - Faire relire `/conditions` et `/confidentialite` par un juriste (`TODO(juridique)` dans le code).

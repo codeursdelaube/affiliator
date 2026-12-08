@@ -5,5 +5,10 @@ export async function register() {
     return;
   }
   const { validateEnv } = await import("@/lib/env");
-  validateEnv();
+  const env = validateEnv();
+  // Hors production : jamais sur la base de production (marqueur posé par scripts/ops/prepare-live.mts).
+  if (env.NODE_ENV !== "production") {
+    const { isProductionDatabase, PRODUCTION_DB_MESSAGE } = await import("@/lib/database-role");
+    if (await isProductionDatabase(env.DATABASE_URL)) throw new Error(PRODUCTION_DB_MESSAGE);
+  }
 }
