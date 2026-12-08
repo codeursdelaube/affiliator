@@ -8,6 +8,7 @@ import { t } from "@/lib/i18n/fr";
 import { normalizePromoCode } from "@/lib/orders";
 import { toE164 } from "@/lib/phone";
 import { clientFingerprint } from "@/server/fingerprint";
+import { createReport } from "@/server/admin/moderation";
 import { createOrder, OrderError } from "@/server/orders/service";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
 
@@ -86,4 +87,33 @@ export async function createOrderAction(_prev: OrderFormState, fd: FormData): Pr
     return { status: "error", message: e.generic };
   }
   redirect(`/commande/${result.number}?t=${result.confirmToken}`);
+}
+
+export type ReportState = { status: "idle" | "ok" | "error"; message?: string };
+
+const REPORT_REASONS = ["fake", "forbidden", "misleading", "offensive", "other"] as const;
+
+/** Signalement d'un produit par un visiteur : limité par empreinte, revu en modération. */
+export async function reportProductAction(_prev: ReportState, fd: FormData): Promise<ReportState> {
+  const parsed = z
+    .object({
+      productId: z.string().min(1).max(40),
+      reason: z.enum(REPORT_REASONS),
+      details: z.string().trim().max(300).optional(),
+    })
+    .safeParse({ productId: fd.get("productId"), reason: fd.get("reason"), details: fd.get("details") ?? undefined });
+  if (!parsed.success) return { status: "error", message: t.report.error };
+  const [limit, windowSeconds] = LIMITS.reportsPerClient;
+  if (!(await rateLimit(`report:${await clientFingerprint()}`, limit, windowSeconds))) {
+    return { status: "error", message: t.report.rate };
+  }
+  const { productId, reason, details } = parsed.data;
+  const text = details ? `${t.report.reasons[reason]} : ${details}` : t.report.reasons[reason];
+  try {
+    if (!(await createReport(productId, text))) return { status: "error", message: t.report.error };
+  } catch (error) {
+    console.error("reportProductAction", error);
+    return { status: "error", message: t.report.error };
+  }
+  return { status: "ok", message: t.report.sent };
 }

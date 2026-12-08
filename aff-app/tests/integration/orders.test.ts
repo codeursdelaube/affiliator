@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import { accountId, postTransaction } from "@/server/ledger";
 import { autoReceiveOrders, matureCommissions } from "@/server/orders/jobs";
-import { applyShopAction, createOrder, markReceived, OrderError } from "@/server/orders/service";
+import { applyShopAction, createOrder, markReceived, OrderError, reportProblem } from "@/server/orders/service";
+import { AdminError, resolveDispute } from "@/server/admin/disputes";
 
 /**
  * Cycle complet d'une commande sur la base de dev (données du seed) :
@@ -183,13 +184,55 @@ describe("cycle d'une commande", () => {
     await applyShopAction(created.shopId, created.id, "confirm");
     await applyShopAction(created.shopId, created.id, "deliver");
     await markReceived(created.id);
-    const { reportProblem } = await import("@/server/orders/service");
     await reportProblem(number, confirmToken, "Produit abîmé à la livraison");
     await db.commission.update({ where: { id: created.commission!.id }, data: { maturesAt: new Date(Date.now() - 60_000) } });
     await matureCommissions();
     const after = await db.order.findUniqueOrThrow({ where: { id: created.id }, include: { commission: true } });
     expect(after.status).toBe("DISPUTED");
     expect(after.commission?.status).toBe("FROZEN");
+  });
+
+  it("décision admin sur litige : payer l'affilié, ou rendre à la boutique ; une seule décision", async () => {
+    const admin = await db.profile.findFirst({ where: { roles: { has: "ADMIN" } }, select: { id: true } });
+    if (!admin) throw new Error("Aucun admin dans la base : lancer npm run db:seed");
+
+    // Numéro client à part : la limite de commandes par client et par jour est déjà atteinte plus haut.
+    let n = 0;
+    async function disputed() {
+      const phone = `+2287${String(Date.now() + n++).slice(-7)}`;
+      const { number, confirmToken } = await order({ cookieLinkId: link.id, customerPhone: phone });
+      const o = await db.order.findUniqueOrThrow({ where: { number }, include: { commission: true } });
+      await applyShopAction(o.shopId, o.id, "confirm");
+      await applyShopAction(o.shopId, o.id, "deliver");
+      await reportProblem(number, confirmToken, "Colis jamais reçu");
+      const d = await db.dispute.findFirstOrThrow({ where: { orderId: o.id, status: "OPEN" } });
+      return { o, d, c: o.commission! };
+    }
+
+    // 1. En faveur de l'affilié : commande validée, commission créditée.
+    const a = await disputed();
+    const earned = await balance("AFFILIATE_AVAILABLE", link.affiliateId);
+    const revenue = await platformRevenue();
+    await resolveDispute(admin.id, a.d.id, "affiliate", "Livraison prouvée par la boutique");
+    const afterA = await db.order.findUniqueOrThrow({ where: { id: a.o.id }, include: { commission: true } });
+    const disputeA = await db.dispute.findUniqueOrThrow({ where: { id: a.d.id } });
+    expect(afterA.status).toBe("VALIDATED");
+    expect(afterA.commission?.status).toBe("AVAILABLE");
+    expect(disputeA.status).toBe("RESOLVED_AFFILIATE");
+    expect(disputeA.resolvedById).toBe(admin.id);
+    expect(await balance("AFFILIATE_AVAILABLE", link.affiliateId)).toBe(earned + a.c.affiliateAmount);
+    expect(await platformRevenue()).toBe(revenue + a.c.platformFee);
+    await expect(resolveDispute(admin.id, a.d.id, "shop", "Deuxième décision")).rejects.toBeInstanceOf(AdminError);
+    expect(await db.auditLog.count({ where: { action: "dispute.affiliate", target: `order:${a.o.number}` } })).toBe(1);
+
+    // 2. En faveur de la boutique : commande annulée, montant rendu au disponible.
+    const b = await disputed();
+    const available = await balance("SHOP_AVAILABLE", ownerId);
+    await resolveDispute(admin.id, b.d.id, "shop", "Le client n'a rien reçu");
+    const afterB = await db.order.findUniqueOrThrow({ where: { id: b.o.id }, include: { commission: true } });
+    expect(afterB.status).toBe("CANCELLED");
+    expect(afterB.commission?.status).toBe("RELEASED");
+    expect(await balance("SHOP_AVAILABLE", ownerId)).toBe(available + b.c.affiliateAmount + b.c.platformFee);
   });
 
   it("grand livre équilibré : somme = 0 et soldes = somme des lignes", async () => {

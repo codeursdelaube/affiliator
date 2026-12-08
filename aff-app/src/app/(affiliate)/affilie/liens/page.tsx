@@ -47,7 +47,7 @@ export default async function LinksPage() {
                   className="w-14 flex-none"
                 />
                 <div className="flex min-w-0 flex-1 flex-col">
-                  {link.product.visible ? (
+                  {link.product.visible && !link.product.blockedAt ? (
                     <Link
                       href={`/affilie/catalogue/${link.product.id}`}
                       className="truncate text-[15px] font-semibold text-text no-underline"

@@ -3,6 +3,7 @@ import {
   House,
   Link,
   MessageCircle,
+  ScrollText,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -18,6 +19,7 @@ export const NAV_ICONS = {
   House,
   Link,
   MessageCircle,
+  ScrollText,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -28,6 +30,9 @@ export const NAV_ICONS = {
 } satisfies Record<string, LucideIcon>;
 
 export type NavItem = { href: string; label: string; icon: keyof typeof NAV_ICONS };
+
+/** Pastilles à côté d'un lien du menu (ex. « 4 à vérifier »), par href. */
+export type NavBadges = Record<string, { text: string; tone: "gold" | "danger" }>;
 
 /** Actif si le chemin est exactement le lien, ou une sous-page (sauf pour la racine de l'espace). */
 export function isActive(pathname: string, href: string, root: string): boolean {

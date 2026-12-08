@@ -87,6 +87,14 @@ En fin de phase : `lint`, `typecheck`, `test` doivent passer, puis commit `feat:
 - Numéro de retrait vérifié par SMS Brevo (`src/server/sms.ts`, `src/server/phone-verification.ts`, table `PhoneCode` hashée) ; changer de numéro remet `payoutPhoneVerifiedAt` à null.
 - Frais : `saspayFeesPaidBy` → `fee_charge_mode` (`feeChargeMode`) ; SasPay l'ignore si l'option du compte n'est pas activée. Les frais ne sont pas encore passés au grand livre (TODO quand le barème SasPay sera confirmé).
 
+## Administration (phase 8)
+
+- Pages `/admin` (vue d'ensemble + signaux anti-fraude), `boutiques` (badge vérifiée, suspension), `utilisateurs` (suspendre / bannir / réactiver ; jamais un admin ni soi-même : `canModerateProfile`), `moderation` (signalements, retrait de produit `Product.blockedAt`), `litiges`, `finances` (santé du grand livre, retraits, écritures, export CSV `/admin/finances/export?from=&to=`), `parametres` (table `Setting`, bornes `SETTING_BOUNDS`), `journal`.
+- Actions : `src/app/(admin)/admin/actions.ts` (rôle revérifié + limite `adminActions`), logique `src/server/admin/` ; **chaque action écrit une ligne `AuditLog` dans la même transaction** (`audit()`).
+- Litige (`resolveDispute`) : en faveur de l'affilié ⇒ commande VALIDATED + `validateCommission` ; de la boutique ⇒ CANCELLED + `releaseCommission`. Transitions conditionnelles (deuxième décision ⇒ conflit).
+- Produit retiré (`blockedAt`) : exclu de la vitrine, du catalogue affiliés, des commandes et de `/p/[code]`. Signalement visiteur sur la page produit (`reportProductAction`, limite `reportsPerClient`).
+- Anti-fraude (`getFraudSignals`, seuils `FRAUD_RULES`) : signaux à vérifier à la main, aucune sanction automatique. Règles pures : `src/lib/admin-rules.ts` (CSV protégé contre l'injection de formules).
+
 ## Variables d'environnement
 
 Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`, **jamais exposées au navigateur** (pas de `NEXT_PUBLIC_` pour Supabase : le navigateur n'appelle jamais l'API Supabase ; seule exception, la redirection de connexion Google passe par le domaine Supabase). L'app refuse de démarrer si une variable obligatoire manque (`src/instrumentation.ts`) ; `SKIP_ENV_VALIDATION=1` uniquement pour lint/CI. SasPay hors production = **sandbox obligatoire** (vérifié au démarrage).

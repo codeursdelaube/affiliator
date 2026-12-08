@@ -25,7 +25,7 @@ export async function getPublicShop(slug: string) {
       verified: true,
       status: true,
       products: {
-        where: { visible: true },
+        where: { visible: true, blockedAt: null },
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
@@ -47,7 +47,7 @@ export async function getPublicProduct(slug: string, productId: string) {
   cacheTag(`shop:${slug}`);
   cacheLife("hours");
   const product = await db.product.findFirst({
-    where: { id: productId, visible: true, shop: { slug, status: "ACTIVE" } },
+    where: { id: productId, visible: true, blockedAt: null, shop: { slug, status: "ACTIVE" } },
     select: {
       id: true,
       title: true,

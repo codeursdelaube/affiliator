@@ -95,6 +95,14 @@ export default async function ProductsPage({ searchParams }: PageProps<"/boutiqu
                     {!product.visible ? (
                       <span className="rounded-md bg-[#eef1ed] px-2 py-0.5 font-semibold text-muted">{p.hidden}</span>
                     ) : null}
+                    {product.blockedAt ? (
+                      <span
+                        className="rounded-md bg-danger-soft px-2 py-0.5 font-semibold text-danger"
+                        title={product.blockReason ?? undefined}
+                      >
+                        {p.blocked}
+                      </span>
+                    ) : null}
                     {!product.available ? (
                       <span className="rounded-md bg-danger-soft px-2 py-0.5 font-semibold text-danger">
                         {p.outOfStock}

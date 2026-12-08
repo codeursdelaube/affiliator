@@ -110,7 +110,7 @@ export async function recommendingAffiliate(cookieLinkId: string | null, product
 
 export async function createOrder(input: NewOrderInput): Promise<{ number: string; confirmToken: string }> {
   const product = await db.product.findFirst({
-    where: { id: input.productId, visible: true, shop: { slug: input.shopSlug, status: "ACTIVE" } },
+    where: { id: input.productId, visible: true, blockedAt: null, shop: { slug: input.shopSlug, status: "ACTIVE" } },
     select: {
       id: true,
       price: true,

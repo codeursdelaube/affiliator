@@ -81,5 +81,5 @@ Avant le premier retrait, l'affilié confirme son numéro par un code SMS. Brevo
 - [x] Phase 5 — Liens et commandes
 - [x] Phase 6 — Grand livre et commissions
 - [x] Phase 7 — SasPay
-- [ ] Phase 8 — Administration et confiance
+- [x] Phase 8 — Administration et confiance
 - [ ] Phase 9 — Finitions

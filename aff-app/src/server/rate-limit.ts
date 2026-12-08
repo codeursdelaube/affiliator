@@ -39,4 +39,6 @@ export const LIMITS = {
   phoneCodePerPhone: [5, 24 * 60 * 60],
   topupsPerProfile: [10, 60 * 60],
   payoutsPerProfile: [5, 60 * 60],
+  adminActions: [300, 60 * 60],
+  reportsPerClient: [5, 60 * 60],
 } as const satisfies Record<string, readonly [number, number]>;

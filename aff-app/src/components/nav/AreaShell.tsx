@@ -8,8 +8,8 @@ import type { Role } from "@/generated/prisma/client";
 import { t } from "@/lib/i18n/fr";
 import { getCurrentProfile, requireRole } from "@/server/auth";
 import { BottomNav } from "./BottomNav";
-import type { NavItem } from "./icons";
-import { SideNav } from "./SideNav";
+import type { NavBadges, NavItem } from "./icons";
+import { MobileTopNav, SideNav } from "./SideNav";
 
 /**
  * Gabarit d'un espace connecté : menu latéral (ordinateur), barre du haut + onglets (mobile).
@@ -23,6 +23,7 @@ export function AreaShell({
   accountHref,
   variant = "light",
   sideHeader,
+  navBadges,
   children,
 }: {
   role: Role;
@@ -33,6 +34,8 @@ export function AreaShell({
   variant?: "light" | "admin";
   /** En-tête du menu latéral (par défaut : logo). */
   sideHeader?: ReactNode;
+  /** Pastilles du menu latéral (promesse, lue sous Suspense). */
+  navBadges?: Promise<NavBadges>;
   children: ReactNode;
 }) {
   return (
@@ -42,6 +45,7 @@ export function AreaShell({
         root={root}
         variant={variant}
         header={sideHeader ?? <Logo href={root} />}
+        badges={navBadges}
         footer={
           <Suspense fallback={null}>
             <AccountFooter current={role} variant={variant} />
@@ -59,6 +63,7 @@ export function AreaShell({
             <UserRound size={20} strokeWidth={2} aria-hidden="true" />
           </Link>
         </header>
+        {bottomNav ? null : <MobileTopNav items={nav} root={root} />}
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10">
           <Suspense fallback={<PageSkeleton />}>
             <RoleGate role={role}>{children}</RoleGate>

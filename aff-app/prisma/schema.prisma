@@ -154,6 +154,8 @@ model Product {
   available   Boolean         @default(true)
   visible     Boolean         @default(true)
   inProgram   Boolean         @default(true) // concerné par l'affiliation
+  blockedAt   DateTime? // masqué par la modération (admin) : invisible partout, la boutique ne peut pas le réafficher
+  blockReason String?
   images      ProductImage[]
   links       AffiliateLink[]
   orders      Order[]
@@ -399,15 +401,17 @@ model WebhookEvent {
 }
 
 model Dispute {
-  id         String        @id @default(cuid())
-  orderId    String
-  order      Order         @relation(fields: [orderId], references: [id])
-  openedById String?       @db.Uuid // null : ouvert par le client (sans compte) depuis le lien de confirmation
-  reason     String
-  status     DisputeStatus @default(OPEN)
-  resolution String?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  id           String        @id @default(cuid())
+  orderId      String
+  order        Order         @relation(fields: [orderId], references: [id])
+  openedById   String?       @db.Uuid // null : ouvert par le client (sans compte) depuis le lien de confirmation
+  reason       String
+  status       DisputeStatus @default(OPEN)
+  resolution   String?
+  resolvedById String?       @db.Uuid // admin qui a tranché
+  resolvedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   @@index([status])
   @@index([orderId])
@@ -423,6 +427,7 @@ model Report {
   updatedAt DateTime     @updatedAt
 
   @@index([status])
+  @@index([productId])
 }
 
 model AuditLog {
@@ -435,6 +440,7 @@ model AuditLog {
   updatedAt DateTime @updatedAt
 
   @@index([actorId, createdAt])
+  @@index([createdAt])
 }
 
 model Setting {

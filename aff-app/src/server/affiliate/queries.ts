@@ -21,6 +21,7 @@ import { getShopTrust } from "@/server/shop/queries";
 export function shareableProductWhere(affiliateId: string, withBalance = true): Prisma.ProductWhereInput {
   return {
     visible: true,
+    blockedAt: null,
     inProgram: true,
     shop: {
       status: "ACTIVE",
@@ -247,6 +248,7 @@ export async function getAffiliateLinks(affiliateId: string) {
           title: true,
           price: true,
           visible: true,
+          blockedAt: true,
           images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
           shop: { select: { name: true } },
         },

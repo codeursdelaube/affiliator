@@ -12,6 +12,7 @@ import { whatsappTo } from "@/lib/orders";
 import { recommendingAffiliate } from "@/server/orders/service";
 import { getPublicProduct } from "@/server/public/storefront";
 import { OrderForm } from "./OrderForm";
+import { ReportForm } from "./ReportForm";
 
 type Props = PageProps<"/b/[shopSlug]/[productId]">;
 
@@ -97,6 +98,7 @@ async function ProductView({ params }: { params: Props["params"] }) {
             <MessageCircle size={16} strokeWidth={2.2} aria-hidden="true" />
             Une question ? Écris à la boutique
           </a>
+          <ReportForm productId={product.id} />
         </div>
       </main>
     </div>
