@@ -138,7 +138,8 @@ export async function sendPayout(payoutId: string): Promise<void> {
   }
 }
 
-async function failPayout(payoutId: string, reason: string): Promise<void> {
+/** Échec d'un retrait (refus SasPay ou décision admin) : statut FAILED + PAYOUT_FAIL (l'argent revient). */
+export async function failPayout(payoutId: string, reason: string): Promise<void> {
   await db.$transaction(async (tx) => {
     const payout = await tx.payout.findUniqueOrThrow({ where: { id: payoutId } });
     const moved = await tx.payout.updateMany({

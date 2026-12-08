@@ -14,7 +14,7 @@ vi.hoisted(() => {
 const { db } = await import("@/server/db");
 const { accountId, postTransaction } = await import("@/server/ledger");
 const { startTopup } = await import("@/server/money/topups");
-const { requestPayout, PayoutError } = await import("@/server/money/payouts");
+const { failPayout, requestPayout, PayoutError } = await import("@/server/money/payouts");
 const { reconcileSaspay } = await import("@/server/money/reconcile");
 const { POST: webhook } = await import("@/app/api/webhooks/saspay/route");
 
@@ -26,6 +26,8 @@ const sessions = new Map<string, Session>();
 const transactions = new Map<string, { status: string; requested_amount: string; flow: string }>();
 const idempotency = new Map<string, string>();
 let seq = 0;
+/** Préfixe propre à l'exécution : la base de dev garde les identifiants des exécutions précédentes. */
+const run = `t${Date.now().toString(36)}`;
 const ok = (data: unknown, code = 200) =>
   new Response(JSON.stringify({ success: true, data, code }), { status: code, headers: { "content-type": "application/json" } });
 
@@ -37,7 +39,7 @@ vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
   const path = url.pathname.replace(/^\/api\/v1/, "");
   const body = init?.body ? JSON.parse(String(init.body)) : null;
   if (init?.method === "POST" && path === "/checkout-sessions/") {
-    const id = `sess_${++seq}`;
+    const id = `sess_${run}_${++seq}`;
     sessions.set(id, { status: "PENDING", transaction_id: null, transaction_status: null, amount: body.amount });
     return ok({ id, slug: id, checkout_url: `https://sandbox-checkout.saspay.me/checkout/${id}`, status: "PENDING" }, 201);
   }
@@ -52,7 +54,7 @@ vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const key = new Headers(init.headers).get("idempotency-key")!;
     expect(body.amount).toMatch(/^\d+\.00$/);
     expect(body.recipient.msisdn).toMatch(/^\d{8}$/);
-    const id = idempotency.get(key) ?? `pay_${++seq}`;
+    const id = idempotency.get(key) ?? `pay_${run}_${++seq}`;
     idempotency.set(key, id);
     transactions.set(id, transactions.get(id) ?? { status: "PENDING", requested_amount: body.amount, flow: "OUTBOUND" });
     return new Response(JSON.stringify({ message: "Payout transaction initialized successfully", id }), { status: 201 });
@@ -83,7 +85,9 @@ beforeAll(async () => {
   const affiliate = await db.profile.findFirstOrThrow({ where: { promoCode: "KOFFI10" } });
   affiliateId = affiliate.id;
   // Affilié prêt à retirer : numéro vérifié, majeur, aucun retrait ouvert, 10 000 FCFA de gains de test.
-  await db.payout.updateMany({ where: { profileId: affiliateId, status: { in: ["PENDING", "PROCESSING"] } }, data: { status: "FAILED" } });
+  // Retraits restés ouverts par une exécution précédente : clos par la voie normale (écriture PAYOUT_FAIL).
+  const open = await db.payout.findMany({ where: { profileId: affiliateId, status: { in: ["PENDING", "PROCESSING"] } } });
+  for (const p of open) await failPayout(p.id, "test");
   await db.profile.update({
     where: { id: affiliateId },
     data: {
@@ -109,6 +113,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // Paiements de test restés en attente : clos, pour que la réconciliation n'interroge pas le vrai SasPay.
+  await db.payment.updateMany({
+    where: { status: "PENDING", providerRef: { startsWith: "sess_" } },
+    data: { status: "FAILED", failureReason: "test" },
+  });
   vi.unstubAllGlobals();
   await db.$disconnect();
 });
@@ -126,7 +135,7 @@ describe("recharge boutique", () => {
     expect(bad.status).toBe(401);
 
     // La session est payée chez SasPay.
-    const txId = `tx_${++seq}`;
+    const txId = `tx_${run}_${++seq}`;
     sessions.set(payment.providerRef!, { ...sessions.get(payment.providerRef!)!, status: "PAID", transaction_id: txId, transaction_status: "SUCCESS" });
     transactions.set(txId, { status: "SUCCESS", requested_amount: "10000.00", flow: "INBOUND" });
 
@@ -144,7 +153,7 @@ describe("recharge boutique", () => {
     const url = await startTopup({ profileId: shopOwner.id, amount: 6_000, email: shopOwner.email, name: shopOwner.fullName, phone: shopOwner.phone });
     const payment = await db.payment.findFirstOrThrow({ where: { checkoutUrl: url } });
     const before = await balance("SHOP_AVAILABLE", shopOwner.id);
-    const txId = `tx_${++seq}`;
+    const txId = `tx_${run}_${++seq}`;
     sessions.set(payment.providerRef!, { ...sessions.get(payment.providerRef!)!, status: "PAID", transaction_id: txId, transaction_status: "SUCCESS" });
     transactions.set(txId, { status: "SUCCESS", requested_amount: "100.00", flow: "INBOUND" });
     await webhook(signedWebhook("transaction.success", { id: txId, status: "SUCCESS" }));
@@ -156,11 +165,12 @@ describe("recharge boutique", () => {
 describe("retrait affilié", () => {
   it("échec SasPay : l'argent revient ; puis succès : versé, un seul retrait à la fois", async () => {
     const start = await balance("AFFILIATE_AVAILABLE", affiliateId);
+    const pendingStart = await balance("AFFILIATE_PAYOUT_PENDING", affiliateId);
     const first = await requestPayout(affiliateId, 3_000, "togocel");
     const p1 = await db.payout.findUniqueOrThrow({ where: { id: first } });
     expect(p1.status).toBe("PROCESSING");
     expect(await balance("AFFILIATE_AVAILABLE", affiliateId)).toBe(start - 3_000);
-    expect(await balance("AFFILIATE_PAYOUT_PENDING", affiliateId)).toBe(3_000);
+    expect(await balance("AFFILIATE_PAYOUT_PENDING", affiliateId)).toBe(pendingStart + 3_000);
     await expect(requestPayout(affiliateId, 2_000, "togocel")).rejects.toMatchObject({ code: "open_payout" });
     await expect(requestPayout(affiliateId, 2_000, "mtn_bj")).rejects.toBeInstanceOf(PayoutError);
 
@@ -168,7 +178,7 @@ describe("retrait affilié", () => {
     await webhook(signedWebhook("transaction.failed", { id: p1.providerRef, status: "FAILED" }));
     expect((await db.payout.findUniqueOrThrow({ where: { id: first } })).status).toBe("FAILED");
     expect(await balance("AFFILIATE_AVAILABLE", affiliateId)).toBe(start);
-    expect(await balance("AFFILIATE_PAYOUT_PENDING", affiliateId)).toBe(0);
+    expect(await balance("AFFILIATE_PAYOUT_PENDING", affiliateId)).toBe(pendingStart);
 
     const second = await requestPayout(affiliateId, 2_000, "moov_tg");
     const p2 = await db.payout.findUniqueOrThrow({ where: { id: second } });
@@ -176,7 +186,7 @@ describe("retrait affilié", () => {
     await webhook(signedWebhook("transaction.success", { id: p2.providerRef, status: "SUCCESS" }));
     expect((await db.payout.findUniqueOrThrow({ where: { id: second } })).status).toBe("SUCCEEDED");
     expect(await balance("AFFILIATE_AVAILABLE", affiliateId)).toBe(start - 2_000);
-    expect(await balance("AFFILIATE_PAYOUT_PENDING", affiliateId)).toBe(0);
+    expect(await balance("AFFILIATE_PAYOUT_PENDING", affiliateId)).toBe(pendingStart);
   });
 
   it("montant supérieur au solde refusé", async () => {

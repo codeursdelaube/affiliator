@@ -135,6 +135,12 @@ describe("cycle d'une commande", () => {
   });
 
   it("auto-achat : aucun lien, aucune commission", async () => {
+    // Ce test réutilise toujours le numéro de l'affilié : on sort ses commandes de test précédentes
+    // de la fenêtre « maxOrdersPerCustomerPerDay » (24 h) pour qu'il reste rejouable.
+    await db.order.updateMany({
+      where: { customerPhone: link.affiliate.phone!, customerName: "Test intégration" },
+      data: { createdAt: new Date(Date.now() - 48 * 3600_000) },
+    });
     const { number } = await order({ cookieLinkId: link.id, customerPhone: link.affiliate.phone! });
     const created = await db.order.findUniqueOrThrow({ where: { number }, include: { commission: true } });
     expect(created.commission).toBeNull();
