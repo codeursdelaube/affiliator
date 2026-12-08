@@ -13,6 +13,8 @@ import { getAffiliateMoney } from "@/server/affiliate/queries";
 import { db } from "@/server/db";
 import { isSaspayConfigured } from "@/server/saspay/client";
 import { getSettings } from "@/server/settings";
+import { env } from "@/lib/env";
+import { isWhatsappConfigured } from "@/server/whatsapp";
 import { PayoutForm, VerifyPhoneForm } from "./WalletForms";
 
 export const metadata: Metadata = { title: "Mes gains" };
@@ -32,7 +34,7 @@ export default async function AffiliateWalletPage() {
       select: { id: true, amount: true, phone: true, status: true, createdAt: true },
     }),
   ]);
-  const open = payouts.some((p) => p.status === "PENDING" || p.status === "PROCESSING");
+  const open = payouts.some((p) => ["AWAITING_REVIEW", "PENDING", "PROCESSING"].includes(p.status));
   const phoneLabel = profile.payoutPhone ? formatPhone(profile.payoutPhone) : "—";
   const now = new Date();
   // Blocages indépendants du montant (affichés d'emblée) ; le montant est contrôlé à l'envoi.
@@ -42,7 +44,6 @@ export default async function AffiliateWalletPage() {
     minPayout: settings.minPayout,
     hasOpenPayout: open,
     payoutPhone: profile.payoutPhone,
-    payoutPhoneVerifiedAt: profile.payoutPhoneVerifiedAt,
     payoutPhoneChangedAt: profile.payoutPhoneChangedAt,
     birthDate: profile.birthDate,
     now,
@@ -51,7 +52,7 @@ export default async function AffiliateWalletPage() {
   });
   const b = a.blocks;
   const blockedMessage =
-    block === null || block === "phone_unverified"
+    block === null
       ? money.available < settings.minPayout
         ? b.below_min(formatFcfa(settings.minPayout))
         : null
@@ -87,7 +88,7 @@ export default async function AffiliateWalletPage() {
           <h2 id="verify-title" className="m-0 text-[19px] font-extrabold">
             {a.verifyTitle}
           </h2>
-          <VerifyPhoneForm phoneLabel={phoneLabel} />
+          <VerifyPhoneForm phoneLabel={phoneLabel} whatsapp={isWhatsappConfigured()} sms={!!env().BREVO_API_KEY || env().NODE_ENV !== "production"} />
         </section>
       ) : null}
 

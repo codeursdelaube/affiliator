@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { ageOn, feeChargeMode, payoutBlock } from "@/lib/payout-rules";
+import { ageOn, feeChargeMode, payoutBlock, payoutNeedsReview } from "@/lib/payout-rules";
 import { fromSaspayAmount, toSaspayAmount, verifyWebhookSignature, webhookEventKey } from "@/lib/saspay-rules";
 
 describe("montants SasPay", () => {
@@ -39,6 +39,13 @@ describe("signature des webhooks", () => {
   });
 });
 
+describe("validation admin du premier retrait", () => {
+  it("numéro non vérifié : validation admin ; vérifié : envoi direct", () => {
+    expect(payoutNeedsReview(null)).toBe(true);
+    expect(payoutNeedsReview(new Date())).toBe(false);
+  });
+});
+
 describe("conditions de retrait", () => {
   const now = new Date("2026-12-08T12:00:00Z");
   const ok = {
@@ -47,7 +54,6 @@ describe("conditions de retrait", () => {
     minPayout: 2000,
     hasOpenPayout: false,
     payoutPhone: "+22890000021",
-    payoutPhoneVerifiedAt: new Date("2026-11-01T00:00:00Z"),
     payoutPhoneChangedAt: null,
     birthDate: new Date("2000-01-01T00:00:00Z"),
     now,
@@ -65,9 +71,8 @@ describe("conditions de retrait", () => {
     expect(payoutBlock({ ...ok, amount: 2500.5 })).toBe("amount_invalid");
     expect(payoutBlock({ ...ok, hasOpenPayout: true })).toBe("open_payout");
   });
-  it("bloque numéro absent, non vérifié, ou changé depuis moins de 48 h", () => {
+  it("bloque numéro absent ou changé depuis moins de 48 h", () => {
     expect(payoutBlock({ ...ok, payoutPhone: null })).toBe("no_phone");
-    expect(payoutBlock({ ...ok, payoutPhoneVerifiedAt: null })).toBe("phone_unverified");
     expect(payoutBlock({ ...ok, payoutPhoneChangedAt: new Date("2026-12-07T12:00:00Z") })).toBe("phone_cooldown");
     expect(payoutBlock({ ...ok, payoutPhoneChangedAt: new Date("2026-12-06T11:00:00Z") })).toBeNull();
   });

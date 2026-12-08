@@ -102,6 +102,12 @@ En fin de phase : `lint`, `typecheck`, `test` doivent passer, puis commit `feat:
 - PWA : `src/app/manifest.ts`, icônes générées (`src/app/icon.tsx` : 192, 512, maskable ; `apple-icon.tsx`). `robots.ts` (espaces privés exclus) et `sitemap.ts` (vitrines actives, `use cache` 1 h).
 - `not-found.tsx` et `error.tsx` globaux en français.
 
+## Vérification du numéro de retrait
+
+- Facultative. Numéro non vérifié ⇒ retrait `AWAITING_REVIEW` (argent déjà réservé par `PAYOUT_REQUEST`), validé ou refusé dans `/admin/retraits` (`src/server/admin/payouts.ts` : `approvePayout` ⇒ numéro vérifié + envoi SasPay ; refus ⇒ `failPayout` ⇒ `PAYOUT_FAIL`). Index unique « un retrait ouvert » inclut `AWAITING_REVIEW`.
+- WhatsApp « à l'envers » : `issueWhatsappCode` (PhoneCode `channel = whatsapp`) → lien wa.me « AFFILIATOR 123456 » vers `WHATSAPP_BUSINESS_NUMBER` → webhook `/api/webhooks/whatsapp` (GET abonnement `WHATSAPP_VERIFY_TOKEN`, POST signé `X-Hub-Signature-256` avec `WHATSAPP_APP_SECRET`) → `confirmWhatsappCode` (le code ne vaut que si l'expéditeur = numéro de retrait). Règles pures : `src/lib/whatsapp.ts`.
+- SMS Brevo inchangé (`channel = sms`), proposé seulement si `BREVO_API_KEY` est défini.
+
 ## Production et dev séparés
 
 - Base de production marquée `Setting.databaseRole = "production"` (`src/lib/database-role.ts`) : `instrumentation.ts` (hors production), `prisma/seed.ts` et `tests/integration/guard.ts` refusent cette base. Ne jamais retirer ce marqueur.

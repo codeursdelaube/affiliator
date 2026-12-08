@@ -16,6 +16,8 @@ const { accountId, postTransaction } = await import("@/server/ledger");
 const { startTopup } = await import("@/server/money/topups");
 const { failPayout, requestPayout, PayoutError } = await import("@/server/money/payouts");
 const { reconcileSaspay } = await import("@/server/money/reconcile");
+const { approvePayoutReview, rejectPayoutReview } = await import("@/server/admin/payouts");
+const { AdminError } = await import("@/server/admin/disputes");
 const { POST: webhook } = await import("@/app/api/webhooks/saspay/route");
 
 // ---------------------------------------------------------------------------
@@ -86,7 +88,7 @@ beforeAll(async () => {
   affiliateId = affiliate.id;
   // Affilié prêt à retirer : numéro vérifié, majeur, aucun retrait ouvert, 10 000 FCFA de gains de test.
   // Retraits restés ouverts par une exécution précédente : clos par la voie normale (écriture PAYOUT_FAIL).
-  const open = await db.payout.findMany({ where: { profileId: affiliateId, status: { in: ["PENDING", "PROCESSING"] } } });
+  const open = await db.payout.findMany({ where: { profileId: affiliateId, status: { in: ["AWAITING_REVIEW", "PENDING", "PROCESSING"] } } });
   for (const p of open) await failPayout(p.id, "test");
   await db.profile.update({
     where: { id: affiliateId },
@@ -166,7 +168,7 @@ describe("retrait affilié", () => {
   it("échec SasPay : l'argent revient ; puis succès : versé, un seul retrait à la fois", async () => {
     const start = await balance("AFFILIATE_AVAILABLE", affiliateId);
     const pendingStart = await balance("AFFILIATE_PAYOUT_PENDING", affiliateId);
-    const first = await requestPayout(affiliateId, 3_000, "togocel");
+    const { payoutId: first } = await requestPayout(affiliateId, 3_000, "togocel");
     const p1 = await db.payout.findUniqueOrThrow({ where: { id: first } });
     expect(p1.status).toBe("PROCESSING");
     expect(await balance("AFFILIATE_AVAILABLE", affiliateId)).toBe(start - 3_000);
@@ -180,13 +182,38 @@ describe("retrait affilié", () => {
     expect(await balance("AFFILIATE_AVAILABLE", affiliateId)).toBe(start);
     expect(await balance("AFFILIATE_PAYOUT_PENDING", affiliateId)).toBe(pendingStart);
 
-    const second = await requestPayout(affiliateId, 2_000, "moov_tg");
+    const { payoutId: second } = await requestPayout(affiliateId, 2_000, "moov_tg");
     const p2 = await db.payout.findUniqueOrThrow({ where: { id: second } });
     transactions.set(p2.providerRef!, { status: "SUCCESS", requested_amount: "2000.00", flow: "OUTBOUND" });
     await webhook(signedWebhook("transaction.success", { id: p2.providerRef, status: "SUCCESS" }));
     expect((await db.payout.findUniqueOrThrow({ where: { id: second } })).status).toBe("SUCCEEDED");
     expect(await balance("AFFILIATE_AVAILABLE", affiliateId)).toBe(start - 2_000);
     expect(await balance("AFFILIATE_PAYOUT_PENDING", affiliateId)).toBe(pendingStart);
+  });
+
+  it("numéro non vérifié : validation admin ; refus ⇒ argent rendu ; validation ⇒ envoi et numéro vérifié", async () => {
+    const admin = await db.profile.findFirstOrThrow({ where: { roles: { has: "ADMIN" } } });
+    await db.profile.update({ where: { id: affiliateId }, data: { payoutPhoneVerifiedAt: null } });
+    const start = await balance("AFFILIATE_AVAILABLE", affiliateId);
+
+    const refused = await requestPayout(affiliateId, 2_000, "togocel");
+    expect(refused.review).toBe(true);
+    const r = await db.payout.findUniqueOrThrow({ where: { id: refused.payoutId } });
+    expect(r.status).toBe("AWAITING_REVIEW");
+    expect(r.providerRef).toBeNull();
+    expect(await balance("AFFILIATE_AVAILABLE", affiliateId)).toBe(start - 2_000);
+    await rejectPayoutReview(admin.id, refused.payoutId, "Numéro injoignable");
+    expect((await db.payout.findUniqueOrThrow({ where: { id: refused.payoutId } })).status).toBe("FAILED");
+    expect(await balance("AFFILIATE_AVAILABLE", affiliateId)).toBe(start);
+    await expect(rejectPayoutReview(admin.id, refused.payoutId, "encore")).rejects.toBeInstanceOf(AdminError);
+
+    const approved = await requestPayout(affiliateId, 2_000, "togocel");
+    await approvePayoutReview(admin.id, approved.payoutId);
+    const a = await db.payout.findUniqueOrThrow({ where: { id: approved.payoutId } });
+    expect(a.status).toBe("PROCESSING");
+    expect(a.reviewedById).toBe(admin.id);
+    expect((await db.profile.findUniqueOrThrow({ where: { id: affiliateId } })).payoutPhoneVerifiedAt).not.toBeNull();
+    await failPayout(a.id, "test");
   });
 
   it("montant supérieur au solde refusé", async () => {

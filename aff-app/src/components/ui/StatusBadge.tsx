@@ -37,6 +37,7 @@ const COMMISSION: Record<keyof typeof t.status.commission, Tone> = {
 };
 
 const PAYOUT: Record<keyof typeof t.status.payout, Tone> = {
+  AWAITING_REVIEW: "gold",
   PENDING: "gold",
   PROCESSING: "gold",
   SUCCEEDED: "solid",

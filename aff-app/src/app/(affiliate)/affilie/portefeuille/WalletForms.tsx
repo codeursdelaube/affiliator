@@ -6,19 +6,71 @@ import { buttonClass } from "@/components/ui/Button";
 import { Field, FormFeedback } from "@/components/ui/Field";
 import { formatFcfa } from "@/lib/format";
 import { t } from "@/lib/i18n/fr";
-import { payoutAction, sendCodeAction, verifyCodeAction, type WalletState } from "./actions";
+import {
+  payoutAction,
+  refreshWalletAction,
+  sendCodeAction,
+  verifyCodeAction,
+  whatsappCodeAction,
+  type WalletState,
+} from "./actions";
 
 const a = t.wallet.affiliate;
 
-/** Vérification du numéro de retrait : envoi du code SMS, puis saisie. */
-export function VerifyPhoneForm({ phoneLabel }: { phoneLabel: string }) {
+/**
+ * Vérification du numéro de retrait (facultative) : code envoyé PAR l'affilié sur WhatsApp, ou code
+ * reçu par SMS. Sans aucun des deux, le premier retrait est validé par l'équipe.
+ */
+export function VerifyPhoneForm({ phoneLabel, whatsapp, sms }: { phoneLabel: string; whatsapp: boolean; sms: boolean }) {
+  if (!whatsapp && !sms) return <p className="m-0 text-sm text-text-2">{a.verifyReviewOnly(phoneLabel)}</p>;
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="m-0 text-sm text-text-2">{a.verifyText(phoneLabel)}</p>
+      {whatsapp ? <WhatsappVerify phoneLabel={phoneLabel} /> : null}
+      {sms ? <SmsVerify primary={!whatsapp} /> : null}
+    </div>
+  );
+}
+
+function WhatsappVerify({ phoneLabel }: { phoneLabel: string }) {
+  const [state, start, starting] = useActionState<WalletState, FormData>(whatsappCodeAction, { status: "idle" });
+  if (state.link) {
+    return (
+      <div className="flex flex-col gap-3 rounded-[14px] bg-bg p-4">
+        <p className="m-0 text-sm">{a.whatsappSteps(phoneLabel)}</p>
+        <a
+          href={state.link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonClass("whatsapp", "md", "self-start font-bold")}
+        >
+          {a.whatsappOpen}
+        </a>
+        <form action={refreshWalletAction}>
+          <button type="submit" className={buttonClass("ghost", "sm")}>
+            {a.whatsappRefresh}
+          </button>
+        </form>
+      </div>
+    );
+  }
+  return (
+    <form action={start} className="flex flex-col gap-2">
+      <button type="submit" disabled={starting} className={buttonClass("whatsapp", "md", "self-start font-bold")}>
+        {a.whatsappButton}
+      </button>
+      <FormFeedback status={state.status} message={state.message} />
+    </form>
+  );
+}
+
+function SmsVerify({ primary }: { primary: boolean }) {
   const [sent, send, sending] = useActionState<WalletState, FormData>(sendCodeAction, { status: "idle" });
   const [checked, check, checking] = useActionState<WalletState, FormData>(verifyCodeAction, { status: "idle" });
   const codeStep = sent.step === "code" || checked.step === "code";
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="m-0 text-sm text-text-2">{a.verifyText(phoneLabel)}</p>
       {codeStep ? (
         <form action={check} className="flex flex-col gap-3">
           <Field id="code" label={a.code}>
@@ -47,9 +99,9 @@ export function VerifyPhoneForm({ phoneLabel }: { phoneLabel: string }) {
         <button
           type="submit"
           disabled={sending}
-          className={buttonClass(codeStep ? "ghost" : "primary", codeStep ? "sm" : "md", "font-bold")}
+          className={buttonClass(codeStep || !primary ? "ghost" : "primary", codeStep || !primary ? "sm" : "md", "font-bold")}
         >
-          {codeStep ? a.resend : a.sendCode}
+          {codeStep ? a.resend : a.smsButton}
         </button>
       </form>
     </div>

@@ -1,7 +1,8 @@
 /**
  * Conditions d'un retrait (section 7), pures et testées :
- * montant entier ≥ minimum et ≤ solde, un seul retrait en cours, numéro de retrait vérifié et
- * inchangé depuis 48 h, 18 ans révolus.
+ * montant entier ≥ minimum et ≤ solde, un seul retrait en cours, numéro de retrait inchangé depuis
+ * 48 h, 18 ans révolus. Un numéro non vérifié (SMS ou WhatsApp) ne bloque pas : le retrait attend
+ * la validation d'un admin (`payoutNeedsReview`).
  */
 export type PayoutBlock =
   | "amount_invalid"
@@ -9,7 +10,6 @@ export type PayoutBlock =
   | "above_balance"
   | "open_payout"
   | "no_phone"
-  | "phone_unverified"
   | "phone_cooldown"
   | "no_birthdate"
   | "underage";
@@ -27,7 +27,6 @@ export function payoutBlock(input: {
   minPayout: number;
   hasOpenPayout: boolean;
   payoutPhone: string | null;
-  payoutPhoneVerifiedAt: Date | null;
   payoutPhoneChangedAt: Date | null;
   birthDate: Date | null;
   now: Date;
@@ -36,7 +35,6 @@ export function payoutBlock(input: {
 }): PayoutBlock | null {
   const i = input;
   if (!i.payoutPhone) return "no_phone";
-  if (!i.payoutPhoneVerifiedAt) return "phone_unverified";
   if (i.payoutPhoneChangedAt && i.now.getTime() - i.payoutPhoneChangedAt.getTime() < i.cooldownHours * 3600_000) {
     return "phone_cooldown";
   }
@@ -47,6 +45,11 @@ export function payoutBlock(input: {
   if (i.amount < i.minPayout) return "below_min";
   if (i.amount > i.available) return "above_balance";
   return null;
+}
+
+/** Numéro de retrait jamais vérifié (ou changé depuis) : un admin valide le retrait avant l'envoi. */
+export function payoutNeedsReview(payoutPhoneVerifiedAt: Date | null): boolean {
+  return payoutPhoneVerifiedAt === null;
 }
 
 /** Qui paie les frais SasPay → mode de frais à demander (`fee_charge_mode`). */

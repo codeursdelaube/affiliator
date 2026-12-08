@@ -4,7 +4,7 @@ import { MIN_PAYOUT_AGE, PAYOUT_PHONE_COOLDOWN_HOURS } from "@/config/settings";
 import { Prisma } from "@/generated/prisma/client";
 import { newConfirmToken } from "@/lib/codes";
 import { env } from "@/lib/env";
-import { feeChargeMode, payoutBlock, type PayoutBlock } from "@/lib/payout-rules";
+import { feeChargeMode, payoutBlock, payoutNeedsReview, type PayoutBlock } from "@/lib/payout-rules";
 import { COUNTRIES } from "@/lib/phone";
 import { db } from "@/server/db";
 import {
@@ -22,6 +22,7 @@ import { getSettings } from "@/server/settings";
  * Retraits des affiliés vers mobile money.
  * 1. Demande : vérifications (payoutBlock), Payout PENDING + écriture PAYOUT_REQUEST dans la même transaction
  *    (un seul retrait en cours, garanti aussi par un index unique partiel en base).
+ *    Numéro de retrait non vérifié ⇒ AWAITING_REVIEW : l'argent est réservé, un admin valide avant l'envoi.
  * 2. Envoi à SasPay avec `Idempotency-Key` = Payout.idempotencyKey : rejouable sans double versement.
  * 3. Issue confirmée par vérification API (webhook ou réconciliation) : PAYOUT_SUCCESS ou PAYOUT_FAIL.
  */
@@ -38,23 +39,26 @@ function splitPhone(phone: string) {
   return country ? { country: country.code, national: phone.slice(country.dial.length + 1) } : null;
 }
 
-export async function requestPayout(profileId: string, amount: number, method: string): Promise<string> {
+export async function requestPayout(
+  profileId: string,
+  amount: number,
+  method: string,
+): Promise<{ payoutId: string; review: boolean }> {
   if (!env().SASPAY_SECRET_KEY) throw new PayoutError("not_configured");
   const settings = await getSettings();
 
-  const payoutId = await db.$transaction(async (tx) => {
+  const { payoutId, review } = await db.$transaction(async (tx) => {
     // Verrou sur le profil : deux demandes simultanées sont sérialisées.
     await tx.$queryRaw`SELECT id FROM "Profile" WHERE id = ${profileId}::uuid FOR UPDATE`;
     const profile = await tx.profile.findUniqueOrThrow({ where: { id: profileId } });
     const available = await getBalance(tx, "AFFILIATE_AVAILABLE", profileId);
-    const open = await tx.payout.count({ where: { profileId, status: { in: ["PENDING", "PROCESSING"] } } });
+    const open = await tx.payout.count({ where: { profileId, status: { in: ["AWAITING_REVIEW", "PENDING", "PROCESSING"] } } });
     const block = payoutBlock({
       amount,
       available,
       minPayout: settings.minPayout,
       hasOpenPayout: open > 0,
       payoutPhone: profile.payoutPhone,
-      payoutPhoneVerifiedAt: profile.payoutPhoneVerifiedAt,
       payoutPhoneChangedAt: profile.payoutPhoneChangedAt,
       birthDate: profile.birthDate,
       now: new Date(),
@@ -66,9 +70,11 @@ export async function requestPayout(profileId: string, amount: number, method: s
     if (!parts || !isNetworkOf(parts.country, method)) throw new PayoutError("bad_network");
     if (SASPAY_NETWORKS[parts.country]?.currency !== env().APP_CURRENCY) throw new PayoutError("currency");
 
+    const review = payoutNeedsReview(profile.payoutPhoneVerifiedAt);
     const payout = await tx.payout.create({
       data: {
         profileId,
+        status: review ? "AWAITING_REVIEW" : "PENDING",
         amount,
         phone: profile.payoutPhone!,
         method,
@@ -84,7 +90,7 @@ export async function requestPayout(profileId: string, amount: number, method: s
       throw error;
     }
     await tx.profile.update({ where: { id: profileId }, data: { payoutNetwork: method } });
-    return payout.id;
+    return { payoutId: payout.id, review };
   }, MONEY_TX).catch((error: unknown) => {
     // Index unique partiel : un autre retrait vient d'être ouvert.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -93,8 +99,8 @@ export async function requestPayout(profileId: string, amount: number, method: s
     throw error;
   });
 
-  await sendPayout(payoutId);
-  return payoutId;
+  if (!review) await sendPayout(payoutId);
+  return { payoutId, review };
 }
 
 /** Envoie (ou renvoie) un retrait PENDING à SasPay. Sûr à rejouer grâce à l'Idempotency-Key. */
@@ -139,16 +145,54 @@ export async function sendPayout(payoutId: string): Promise<void> {
 }
 
 /** Échec d'un retrait (refus SasPay ou décision admin) : statut FAILED + PAYOUT_FAIL (l'argent revient). */
-export async function failPayout(payoutId: string, reason: string): Promise<void> {
-  await db.$transaction(async (tx) => {
+export async function failPayout(
+  payoutId: string,
+  reason: string,
+  review?: { adminId: string; audit: (tx: Prisma.TransactionClient) => Promise<void> },
+): Promise<boolean> {
+  return db.$transaction(async (tx) => {
     const payout = await tx.payout.findUniqueOrThrow({ where: { id: payoutId } });
     const moved = await tx.payout.updateMany({
-      where: { id: payoutId, status: { in: ["PENDING", "PROCESSING"] } },
-      data: { status: "FAILED", failureReason: reason.slice(0, 200) },
+      // Refus admin : uniquement un retrait en attente de validation.
+      where: { id: payoutId, status: { in: review ? ["AWAITING_REVIEW"] : ["AWAITING_REVIEW", "PENDING", "PROCESSING"] } },
+      data: {
+        status: "FAILED",
+        failureReason: reason.slice(0, 200),
+        ...(review ? { reviewedById: review.adminId, reviewedAt: new Date() } : {}),
+      },
     });
-    if (moved.count !== 1) return;
+    if (moved.count !== 1) return false;
     await postPayoutFail(tx, { payoutId, profileId: payout.profileId, amount: payout.amount });
+    if (review) await review.audit(tx);
+    return true;
   }, MONEY_TX);
+}
+
+/**
+ * Validation admin d'un retrait vers un numéro non vérifié : le numéro devient vérifié (s'il n'a pas
+ * changé entre-temps) et le retrait part chez SasPay. Renvoie false si déjà traité.
+ */
+export async function approvePayout(
+  adminId: string,
+  payoutId: string,
+  audit: (tx: Prisma.TransactionClient) => Promise<void>,
+): Promise<boolean> {
+  const approved = await db.$transaction(async (tx) => {
+    const payout = await tx.payout.findUniqueOrThrow({ where: { id: payoutId } });
+    const moved = await tx.payout.updateMany({
+      where: { id: payoutId, status: "AWAITING_REVIEW" },
+      data: { status: "PENDING", reviewedById: adminId, reviewedAt: new Date() },
+    });
+    if (moved.count !== 1) return false;
+    await tx.profile.updateMany({
+      where: { id: payout.profileId, payoutPhone: payout.phone, payoutPhoneVerifiedAt: null },
+      data: { payoutPhoneVerifiedAt: new Date() },
+    });
+    await audit(tx);
+    return true;
+  });
+  if (approved) await sendPayout(payoutId);
+  return approved;
 }
 
 /** Vérifie un retrait envoyé auprès de SasPay et applique l'issue (succès / échec). Idempotent. */

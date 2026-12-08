@@ -34,6 +34,17 @@ const serverSchema = z.object({
     .regex(/^[A-Za-z0-9 ]{1,11}$/, "11 caractères alphanumériques maximum")
     .default("Affiliator"),
 
+  // Vérification du numéro par WhatsApp (API Cloud de Meta) : l'affilié ENVOIE son code depuis son
+  // numéro (messages reçus gratuits). Tout est facultatif : sans ces clés, validation par un admin.
+  WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional(), // choisi par nous, saisi dans Meta (abonnement webhook)
+  WHATSAPP_APP_SECRET: z.string().min(1).optional(), // « Clé secrète » de l'app Meta : signature des webhooks
+  WHATSAPP_BUSINESS_NUMBER: z
+    .string()
+    .regex(/^\+\d{8,15}$/, "format E.164, ex. +22890000000")
+    .optional(), // numéro WhatsApp d'Affiliator (destinataire du code)
+  WHATSAPP_ACCESS_TOKEN: z.string().min(1).optional(), // facultatif : réponse « numéro vérifié »
+  WHATSAPP_PHONE_NUMBER_ID: z.string().regex(/^\d+$/).optional(),
+
   CRON_SECRET: z.string().min(16),
   FINGERPRINT_SALT: z.string().min(16),
 });

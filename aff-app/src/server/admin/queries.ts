@@ -19,16 +19,18 @@ export type AdminBadges = Record<string, { text: string; tone: "gold" | "danger"
 export async function getAdminBadges(): Promise<AdminBadges> {
   const profile = await getCurrentProfile();
   if (!profile || profile.status !== "ACTIVE" || !profile.roles.includes("ADMIN")) return {};
-  const [toVerify, disputes, reports, messages] = await Promise.all([
+  const [toVerify, disputes, reports, messages, payouts] = await Promise.all([
     db.shop.count({ where: { verified: false, status: "ACTIVE" } }),
     db.dispute.count({ where: { status: "OPEN" } }),
     db.report.count({ where: { status: "OPEN" } }),
     db.contactMessage.count({ where: { status: "OPEN" } }),
+    db.payout.count({ where: { status: "AWAITING_REVIEW" } }),
   ]);
   const badges: AdminBadges = {};
   if (toVerify) badges["/admin/boutiques"] = { text: `${toVerify} à vérifier`, tone: "gold" };
   if (reports) badges["/admin/moderation"] = { text: String(reports), tone: "gold" };
   if (disputes) badges["/admin/litiges"] = { text: String(disputes), tone: "danger" };
+  if (payouts) badges["/admin/retraits"] = { text: `${payouts} à valider`, tone: "gold" };
   if (messages) badges["/admin/messages"] = { text: String(messages), tone: "gold" };
   return badges;
 }

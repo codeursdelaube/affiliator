@@ -61,6 +61,7 @@ enum PaymentStatus {
 }
 
 enum PayoutStatus {
+  AWAITING_REVIEW // premier retrait vers un numéro non vérifié : validation admin avant envoi
   PENDING
   PROCESSING
   SUCCEEDED
@@ -361,6 +362,8 @@ model Payout {
   providerRef    String?      @unique // id de la transaction SasPay
   idempotencyKey String       @unique
   failureReason  String?
+  reviewedById   String?      @db.Uuid // admin qui a validé ou refusé (numéro non vérifié)
+  reviewedAt     DateTime?
   sentAt         DateTime?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
@@ -369,13 +372,14 @@ model Payout {
   @@index([status, updatedAt])
 }
 
-/// Codes SMS de vérification du numéro de retrait (jamais stockés en clair : hash + sel).
+/// Codes de vérification du numéro de retrait, par SMS ou WhatsApp (jamais stockés en clair : hash + sel).
 model PhoneCode {
   id         String    @id @default(cuid())
   profileId  String    @db.Uuid
   profile    Profile   @relation(fields: [profileId], references: [id])
   phone      String
   codeHash   String
+  channel    String    @default("sms") // sms | whatsapp
   attempts   Int       @default(0)
   expiresAt  DateTime
   consumedAt DateTime?
@@ -383,6 +387,7 @@ model PhoneCode {
   updatedAt  DateTime  @updatedAt
 
   @@index([profileId, createdAt])
+  @@index([phone, consumedAt])
 }
 
 model WebhookEvent {

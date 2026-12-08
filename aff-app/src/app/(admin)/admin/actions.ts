@@ -6,6 +6,7 @@ import { settingsSchema } from "@/lib/admin-rules";
 import { t } from "@/lib/i18n/fr";
 import { requireRole } from "@/server/auth";
 import { AdminError, resolveDispute } from "@/server/admin/disputes";
+import { approvePayoutReview, rejectPayoutReview } from "@/server/admin/payouts";
 import {
   blockProduct,
   closeContactMessage,
@@ -175,5 +176,23 @@ export async function closeContactAction(_prev: AdminState, fd: FormData): Promi
     return done();
   } catch (error) {
     return fail(error, "closeContactAction");
+  }
+}
+
+export async function reviewPayoutAction(_prev: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await guard();
+  if ("status" in g) return g;
+  const parsed = z
+    .object({ payoutId: id, decision: z.enum(["approve", "reject"]), reason: reason.optional().or(z.literal("")) })
+    .safeParse(Object.fromEntries(fd));
+  if (!parsed.success || (parsed.data.decision === "reject" && !parsed.data.reason)) {
+    return { status: "error", message: c.invalid };
+  }
+  try {
+    if (parsed.data.decision === "approve") await approvePayoutReview(g.adminId, parsed.data.payoutId);
+    else await rejectPayoutReview(g.adminId, parsed.data.payoutId, parsed.data.reason!);
+    return done();
+  } catch (error) {
+    return fail(error, "reviewPayoutAction");
   }
 }

@@ -85,6 +85,25 @@ La base de production porte le marqueur `databaseRole = production` (posé par `
 
 Le crédit d'une recharge n'est jamais accordé au retour du navigateur : seulement après webhook signé **et** vérification par l'API SasPay (ou réconciliation quotidienne).
 
+### Vérification du numéro de retrait
+
+Trois voies, de la moins chère à la plus pratique :
+
+1. **Validation admin (par défaut, rien à configurer)** : le premier retrait vers un numéro non vérifié passe « En vérification » ; l'admin le valide dans `/admin/retraits` après avoir contacté l'affilié sur WhatsApp. Le numéro devient alors vérifié.
+2. **WhatsApp (gratuit)** : l'affilié envoie « AFFILIATOR 123456 » depuis son numéro au numéro WhatsApp d'Affiliator ; les messages reçus ne sont pas facturés par Meta.
+3. **SMS Brevo (payant)** : voir plus bas.
+
+#### Brancher WhatsApp (API Cloud de Meta)
+
+Il faut un numéro **réservé à Affiliator**, qui n'est pas déjà utilisé dans l'application WhatsApp (une seconde puce).
+
+1. https://developers.facebook.com → Mes apps → Créer une app → type **Entreprise** → ajouter le produit **WhatsApp**.
+2. WhatsApp → Configuration de l'API : ajouter le numéro réservé, le vérifier par le code reçu. Noter l'**identifiant du numéro de téléphone** (`WHATSAPP_PHONE_NUMBER_ID`).
+3. Paramètres de l'app → Général : copier la **Clé secrète** (`WHATSAPP_APP_SECRET`).
+4. WhatsApp → Configuration → Webhook : URL `https://affiliator-tg.vercel.app/api/webhooks/whatsapp`, jeton de vérification = `WHATSAPP_VERIFY_TOKEN` (déjà sur Vercel). Puis s'abonner au champ **messages**.
+5. Facultatif (réponse « numéro vérifié ») : Paramètres de l'entreprise → Utilisateurs système → créer un utilisateur admin, lui assigner l'app, générer un jeton permanent avec `whatsapp_business_messaging` (`WHATSAPP_ACCESS_TOKEN`).
+6. Vercel (Production) : `WHATSAPP_APP_SECRET`, `WHATSAPP_BUSINESS_NUMBER` (ex. `+22890000000`), et si l'étape 5 est faite `WHATSAPP_ACCESS_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`. Redéployer : le bouton « Vérifier par WhatsApp » apparaît dans Mes gains.
+
 ### SMS de vérification (Brevo)
 
 Avant le premier retrait, l'affilié confirme son numéro par un code SMS. Brevo > SMS : créer une clé API → `BREVO_API_KEY`, expéditeur `BREVO_SMS_SENDER` (11 caractères max, ex. `Affiliator`). Sans clé, en développement le code s'affiche dans le terminal du serveur ; en production l'envoi est refusé.

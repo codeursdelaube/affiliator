@@ -8,12 +8,15 @@ import { formatDateTime, formatFcfa } from "@/lib/format";
 import { t } from "@/lib/i18n/fr";
 import { requireRole } from "@/server/auth";
 import { PayoutError, requestPayout } from "@/server/money/payouts";
-import { checkPayoutPhoneCode, sendPayoutPhoneCode } from "@/server/phone-verification";
+import { whatsappCodeLink } from "@/lib/whatsapp";
+import { checkPayoutPhoneCode, issueWhatsappCode, sendPayoutPhoneCode } from "@/server/phone-verification";
+import { env } from "@/lib/env";
+import { isWhatsappConfigured } from "@/server/whatsapp";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
 import { getSettings } from "@/server/settings";
 import { SmsUnavailableError } from "@/server/sms";
 
-export type WalletState = { status: "idle" | "ok" | "error"; message?: string; step?: "code" };
+export type WalletState = { status: "idle" | "ok" | "error"; message?: string; step?: "code"; link?: string };
 
 const a = t.wallet.affiliate;
 
@@ -32,6 +35,26 @@ export async function sendCodeAction(): Promise<WalletState> {
     else console.error("sendCodeAction: SMS", error.message);
     return { status: "error", message: a.codeErrors.sms };
   }
+}
+
+/** Code à envoyer depuis son WhatsApp : renvoie le lien wa.me prérempli vers le numéro d'Affiliator. */
+export async function whatsappCodeAction(): Promise<WalletState> {
+  const profile = await requireRole("AFFILIATE");
+  const business = env().WHATSAPP_BUSINESS_NUMBER;
+  if (!isWhatsappConfigured() || !business) return { status: "error", message: a.blocks.error };
+  const result = await issueWhatsappCode(profile.id);
+  if (typeof result === "object") return { status: "ok", link: whatsappCodeLink(business, result.code) };
+  if (result === "already_verified") {
+    refresh();
+    return { status: "ok", message: a.verified };
+  }
+  return { status: "error", message: a.codeErrors[result] };
+}
+
+/** Retour sur la page après l'envoi du message WhatsApp : relit le statut du numéro. */
+export async function refreshWalletAction(): Promise<void> {
+  await requireRole("AFFILIATE");
+  refresh();
 }
 
 export async function verifyCodeAction(_prev: WalletState, fd: FormData): Promise<WalletState> {
@@ -65,8 +88,9 @@ export async function payoutAction(_prev: WalletState, fd: FormData): Promise<Wa
   if (!(await rateLimit(`payout:${profile.id}`, limit, windowSeconds))) {
     return { status: "error", message: a.blocks.rate };
   }
+  let review = false;
   try {
-    await requestPayout(profile.id, parsed.data.amount, parsed.data.method);
+    ({ review } = await requestPayout(profile.id, parsed.data.amount, parsed.data.method));
   } catch (error) {
     if (error instanceof PayoutError) {
       const { minPayout } = await getSettings();
@@ -85,5 +109,5 @@ export async function payoutAction(_prev: WalletState, fd: FormData): Promise<Wa
     return { status: "error", message: a.blocks.error };
   }
   refresh();
-  return { status: "ok", message: a.requested };
+  return { status: "ok", message: review ? a.requestedReview : a.requested };
 }
