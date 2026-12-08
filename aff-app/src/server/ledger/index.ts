@@ -179,3 +179,72 @@ export async function validateCommission(tx: Prisma.TransactionClient, c: Commis
     lines,
   });
 }
+
+// ---------------------------------------------------------------------------
+// Argent SasPay : recharges boutique et retraits affilié
+// ---------------------------------------------------------------------------
+
+/** Recharge confirmée par SasPay : SASPAY_EXTERNAL −m, SHOP_AVAILABLE +m. */
+export async function postTopup(
+  tx: Prisma.TransactionClient,
+  p: { paymentId: string; profileId: string; amount: number },
+): Promise<boolean> {
+  const external = await accountId(tx, "SASPAY_EXTERNAL", null);
+  const available = await accountId(tx, "SHOP_AVAILABLE", p.profileId);
+  return postTransaction(tx, {
+    type: "TOPUP",
+    idempotencyKey: `topup:${p.paymentId}`,
+    paymentId: p.paymentId,
+    lines: [
+      { accountId: external, amount: -p.amount },
+      { accountId: available, amount: p.amount },
+    ],
+  });
+}
+
+type PayoutMoney = { payoutId: string; profileId: string; amount: number };
+
+/** Demande de retrait : AFFILIATE_AVAILABLE −m, AFFILIATE_PAYOUT_PENDING +m. Lève InsufficientFundsError. */
+export async function postPayoutRequest(tx: Prisma.TransactionClient, p: PayoutMoney): Promise<boolean> {
+  const available = await accountId(tx, "AFFILIATE_AVAILABLE", p.profileId);
+  const pending = await accountId(tx, "AFFILIATE_PAYOUT_PENDING", p.profileId);
+  return postTransaction(tx, {
+    type: "PAYOUT_REQUEST",
+    idempotencyKey: `payout-request:${p.payoutId}`,
+    payoutId: p.payoutId,
+    lines: [
+      { accountId: available, amount: -p.amount },
+      { accountId: pending, amount: p.amount },
+    ],
+  });
+}
+
+/** Retrait versé : AFFILIATE_PAYOUT_PENDING −m, SASPAY_EXTERNAL +m. */
+export async function postPayoutSuccess(tx: Prisma.TransactionClient, p: PayoutMoney): Promise<boolean> {
+  const pending = await accountId(tx, "AFFILIATE_PAYOUT_PENDING", p.profileId);
+  const external = await accountId(tx, "SASPAY_EXTERNAL", null);
+  return postTransaction(tx, {
+    type: "PAYOUT_SUCCESS",
+    idempotencyKey: `payout-success:${p.payoutId}`,
+    payoutId: p.payoutId,
+    lines: [
+      { accountId: pending, amount: -p.amount },
+      { accountId: external, amount: p.amount },
+    ],
+  });
+}
+
+/** Retrait échoué : AFFILIATE_PAYOUT_PENDING −m, AFFILIATE_AVAILABLE +m (l'argent revient). */
+export async function postPayoutFail(tx: Prisma.TransactionClient, p: PayoutMoney): Promise<boolean> {
+  const pending = await accountId(tx, "AFFILIATE_PAYOUT_PENDING", p.profileId);
+  const available = await accountId(tx, "AFFILIATE_AVAILABLE", p.profileId);
+  return postTransaction(tx, {
+    type: "PAYOUT_FAIL",
+    idempotencyKey: `payout-fail:${p.payoutId}`,
+    payoutId: p.payoutId,
+    lines: [
+      { accountId: pending, amount: -p.amount },
+      { accountId: available, amount: p.amount },
+    ],
+  });
+}

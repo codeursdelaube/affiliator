@@ -26,6 +26,14 @@ const serverSchema = z.object({
   SASPAY_SECRET_KEY: z.string().min(1).optional(),
   SASPAY_WEBHOOK_SECRET: z.string().min(1).optional(),
 
+  // SMS de vérification du numéro de retrait (Brevo). Sans clé : code affiché dans les logs en dev,
+  // vérification impossible en production.
+  BREVO_API_KEY: z.string().min(1).optional(),
+  BREVO_SMS_SENDER: z
+    .string()
+    .regex(/^[A-Za-z0-9 ]{1,11}$/, "11 caractères alphanumériques maximum")
+    .default("Affiliator"),
+
   CRON_SECRET: z.string().min(16),
   FINGERPRINT_SALT: z.string().min(16),
 });

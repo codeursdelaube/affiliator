@@ -33,7 +33,7 @@ export async function updateIdentityAction(_prev: FormState, formData: FormData)
 
 const payoutSchema = z.object({ country: z.string().length(2), phone: z.string().trim().min(6).max(32) });
 
-/** Changement du numéro de retrait : bloque les retraits 48 h (vérifié au moment du retrait). */
+/** Changement du numéro de retrait : à revérifier par SMS, retraits bloqués 48 h (vérifié au retrait). */
 export async function updatePayoutPhoneAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const profile = await requireRole("AFFILIATE");
   const parsed = payoutSchema.safeParse({ country: formData.get("country"), phone: formData.get("phone") });
@@ -42,7 +42,8 @@ export async function updatePayoutPhoneAction(_prev: FormState, formData: FormDa
   if (phone === profile.payoutPhone) return { status: "ok" };
   await db.profile.update({
     where: { id: profile.id },
-    data: { payoutPhone: phone, payoutPhoneChangedAt: new Date() },
+    // Nouveau numéro : à revérifier par SMS, et retraits bloqués 48 h.
+    data: { payoutPhone: phone, payoutPhoneChangedAt: new Date(), payoutPhoneVerifiedAt: null },
   });
   refresh();
   return { status: "ok", message: t.profile.payoutSaved };

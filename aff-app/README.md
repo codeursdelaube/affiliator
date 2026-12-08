@@ -48,6 +48,7 @@ Ces comptes sont liés à des numéros fictifs et servent de **données** (bouti
 | `dev` / `build` / `start` | Next.js |
 | `lint` / `typecheck` / `format` | Qualité |
 | `test` | Tests unitaires Vitest |
+| `test:integration` | Commandes, grand livre, recharges et retraits contre la base de dev (faux SasPay, aucun appel réel) |
 | `test:e2e` | Tests Playwright (`PW_CHANNEL=msedge` pour utiliser Edge installé) |
 | `db:migrate` / `db:migrate:dev` / `db:seed` / `db:studio` | Base de données |
 
@@ -55,7 +56,21 @@ Ces comptes sont liés à des numéros fictifs et servent de **données** (bouti
 
 - **SasPay** : sandbox (`https://sandbox-api.saspay.me`) en développement ; l'hôte de production traite toute requête comme réelle, même avec une clé de test.
 - **Versements SasPay** : l'IP du serveur doit être déclarée en liste blanche chez SasPay. Choisir un hébergement avec une **IP de sortie fixe** (ou un proxy sortant dédié) pour les appels de versement.
-- Les routes `/api/cron/*` sont protégées par `CRON_SECRET`.
+- Les routes `/api/cron/*` sont protégées par `CRON_SECRET` ; Vercel appelle `/api/cron/daily` chaque nuit (réception auto, validation des commissions, réconciliation SasPay).
+
+### Brancher SasPay (recharges et retraits)
+
+1. Tableau de bord SasPay : créer une clé secrète **sandbox** (`sk_test_…`, portée `BOTH`) → variable `SASPAY_SECRET_KEY` (Vercel, marquée *Sensitive*). `SASPAY_API_BASE_URL` reste `https://sandbox-api.saspay.me` tant qu'on teste.
+2. Webhooks SasPay : URL `https://affiliator-tg.vercel.app/api/webhooks/saspay`, événements `transaction.success`, `transaction.failed`, `transaction.cancelled`. Copier le secret de signature (affiché une seule fois) → `SASPAY_WEBHOOK_SECRET`.
+3. Versements : activer les payouts sur le compte SasPay et déclarer l'IP de sortie du serveur (liste blanche), sinon `403 ip_not_whitelisted` (le retrait échoue proprement et l'argent revient à l'affilié).
+4. Sandbox : le dernier chiffre du numéro décide de l'issue (0 succès, 1 échec, 2 solde insuffisant, 9 reste en attente).
+5. Production : clé `sk_live_…` **et** `SASPAY_API_BASE_URL=https://api.saspay.me`.
+
+Le crédit d'une recharge n'est jamais accordé au retour du navigateur : seulement après webhook signé **et** vérification par l'API SasPay (ou réconciliation quotidienne).
+
+### SMS de vérification (Brevo)
+
+Avant le premier retrait, l'affilié confirme son numéro par un code SMS. Brevo > SMS : créer une clé API → `BREVO_API_KEY`, expéditeur `BREVO_SMS_SENDER` (11 caractères max, ex. `Affiliator`). Sans clé, en développement le code s'affiche dans le terminal du serveur ; en production l'envoi est refusé.
 
 ## Avancement
 
@@ -65,6 +80,6 @@ Ces comptes sont liés à des numéros fictifs et servent de **données** (bouti
 - [x] Phase 4 — Affilié
 - [x] Phase 5 — Liens et commandes
 - [x] Phase 6 — Grand livre et commissions
-- [ ] Phase 7 — SasPay
+- [x] Phase 7 — SasPay
 - [ ] Phase 8 — Administration et confiance
 - [ ] Phase 9 — Finitions

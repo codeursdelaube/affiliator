@@ -78,6 +78,15 @@ En fin de phase : `lint`, `typecheck`, `test` doivent passer, puis commit `feat:
 - Seed : recharge de démo idempotente de 50 000 FCFA par boutique (`Payment` SUCCEEDED + `TOPUP`), via `src/server/ledger` (seed lancé avec `--conditions=react-server`).
 - `npm run test:integration` vérifie le cycle complet, les crons, le litige et **somme du grand livre = 0 / soldes = somme des lignes**.
 
+## SasPay et retraits (phase 7)
+
+- Client `src/server/saspay/client.ts` d'après docs.saspay.me (OpenAPI lue) : `createCheckoutSession`, `getCheckoutStatus`, `verifyPayment`, `initializePayout` (`Idempotency-Key`), `verifyPayout`. Montants en chaînes « 5000.00 » (`src/lib/saspay-rules.ts`). Opérateurs par pays : `src/config/saspay.ts`.
+- Le webhook SasPay ne renvoie ni nos métadonnées ni l'id de session : il n'est qu'un **signal**. Recharge créditée seulement si session PAID + transaction SUCCESS, INBOUND, bon montant et bonne devise (`reconcilePayment`). Retrait : `reconcilePayout` (SUCCESS ⇒ `PAYOUT_SUCCESS`, FAILED/CANCELLED ⇒ `PAYOUT_FAIL`).
+- Webhook `/api/webhooks/saspay` : signature `HMAC-SHA256(secret, "<ts>.<corps brut>")` hex (`X-Webhook-Signature`, `X-Webhook-Timestamp`, ±300 s), `WebhookEvent` stocké avant traitement, clé de dédoublonnage `événement:transaction:statut`.
+- Retrait (`src/server/money/payouts.ts`) : règles `payoutBlock` (`src/lib/payout-rules.ts`), Payout PENDING + `PAYOUT_REQUEST` dans une transaction (verrou sur le profil + index unique partiel « un retrait ouvert »), envoi SasPay ; refus définitif ⇒ argent rendu ; erreur réseau ⇒ renvoi par la réconciliation (même clé d'idempotence).
+- Numéro de retrait vérifié par SMS Brevo (`src/server/sms.ts`, `src/server/phone-verification.ts`, table `PhoneCode` hashée) ; changer de numéro remet `payoutPhoneVerifiedAt` à null.
+- Frais : `saspayFeesPaidBy` → `fee_charge_mode` (`feeChargeMode`) ; SasPay l'ignore si l'option du compte n'est pas activée. Les frais ne sont pas encore passés au grand livre (TODO quand le barème SasPay sera confirmé).
+
 ## Variables d'environnement
 
 Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`, **jamais exposées au navigateur** (pas de `NEXT_PUBLIC_` pour Supabase : le navigateur n'appelle jamais l'API Supabase ; seule exception, la redirection de connexion Google passe par le domaine Supabase). L'app refuse de démarrer si une variable obligatoire manque (`src/instrumentation.ts`) ; `SKIP_ENV_VALIDATION=1` uniquement pour lint/CI. SasPay hors production = **sandbox obligatoire** (vérifié au démarrage).
