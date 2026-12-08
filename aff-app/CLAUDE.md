@@ -27,7 +27,7 @@ npm run dev            # serveur de dev (valide l'env au démarrage)
 npm run build          # build de production
 npm run lint           # ESLint
 npm run typecheck      # tsc --noEmit
-npm run test           # Vitest (logique métier)
+npm run test           # Vitest via scripts/vitest.mjs (corrige le « c:\ » minuscule sous Windows)
 npm run test:e2e       # Playwright (PW_CHANNEL=msedge pour utiliser Edge sous Windows)
 npm run db:migrate     # prisma migrate deploy (URL DIRECT_URL)
 npm run db:seed        # seed idempotent : 1 admin, 2 boutiques, 9 produits, 3 affiliés
@@ -44,6 +44,15 @@ En fin de phase : `lint`, `typecheck`, `test` doivent passer, puis commit `feat:
 - `src/config/settings.ts` — valeurs par défaut des paramètres, catégories.
 - `src/content/demo.ts` — données de démo (seed + vitrine statique).
 - `prisma/migrations/` — `init` (généré) + `security_rls_triggers` (écrit à la main : RLS, immutabilité du grand livre, trigger Profile, buckets, paramètres).
+
+## Authentification (phase 2)
+
+- Connexion par téléphone + OTP SMS (`/connexion`, Server Actions `sendCodeAction` / `verifyCodeAction`), limitée en débit (`src/server/rate-limit.ts`).
+- Numéros en E.164 (`src/lib/phone.ts`), pays par défaut `DEFAULT_COUNTRY` = TG (TODO à confirmer).
+- `src/proxy.ts` rafraîchit la session et renvoie vers `/connexion` ; **le rôle est toujours revérifié côté serveur** via `src/server/auth.ts` (`requireSession`, `requireProfile`, `requireRole`) dans chaque page et action.
+- `getAuthUserId` appelle `await io()` avant de lire la session (heure courante interdite au prérendu avec cacheComponents).
+- Profil incomplet ⇒ `/bienvenue` (rôles boutique/affilié, nom, ville, date de naissance pour les affiliés, charte). `completeProfile` crée les comptes du grand livre et le code promo.
+- Espaces : `(affiliate)/affilie`, `(shop)/boutique`, `(admin)/admin`, gabarit commun `src/components/nav/AreaShell.tsx` (contenu rendu sous `<Suspense>` après `requireRole`).
 
 ## Variables d'environnement
 

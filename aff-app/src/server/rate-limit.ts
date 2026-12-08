@@ -1,0 +1,31 @@
+import "server-only";
+import { db } from "@/server/db";
+
+/**
+ * Limitation de débit à fenêtre fixe, atomique (une seule requête SQL, sans course possible).
+ * Retourne true si l'action est autorisée.
+ */
+export async function rateLimit(key: string, limit: number, windowSeconds: number): Promise<boolean> {
+  const rows = await db.$queryRaw<{ count: number }[]>`
+    INSERT INTO "RateLimit" (key, count, "windowStart", "createdAt", "updatedAt")
+    VALUES (${key}, 1, now(), now(), now())
+    ON CONFLICT (key) DO UPDATE SET
+      count = CASE
+        WHEN "RateLimit"."windowStart" < now() - make_interval(secs => ${windowSeconds}::double precision) THEN 1
+        ELSE "RateLimit".count + 1
+      END,
+      "windowStart" = CASE
+        WHEN "RateLimit"."windowStart" < now() - make_interval(secs => ${windowSeconds}::double precision) THEN now()
+        ELSE "RateLimit"."windowStart"
+      END,
+      "updatedAt" = now()
+    RETURNING count`;
+  return (rows[0]?.count ?? Infinity) <= limit;
+}
+
+/** Limites utilisées par l'application (clé → [nombre, fenêtre en secondes]). */
+export const LIMITS = {
+  otpPerPhone: [3, 10 * 60],
+  otpPerClient: [10, 60 * 60],
+  verifyPerPhone: [6, 10 * 60],
+} as const satisfies Record<string, readonly [number, number]>;

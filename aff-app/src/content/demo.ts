@@ -1,6 +1,6 @@
 /**
  * Données de démonstration : utilisées par le seed (prisma/seed.ts)
- * Numéros fictifs (+225 07 00 00 00 xx). Images libres de droits (Unsplash), sans marque visible.
+ * Numéros fictifs (+228 90 00 00 xx). Images libres de droits (Unsplash), sans marque visible.
  */
 import type { CategorySlug } from "@/config/settings";
 
@@ -31,10 +31,10 @@ export const DEMO_SHOPS: DemoShop[] = [
   {
     slug: "akwaba-style",
     name: "Akwaba Style",
-    description: "Vêtements, sacs et accessoires tendance, livrés à Abidjan.",
-    city: "Abidjan, Cocody",
-    whatsapp: "+2250700000011",
-    ownerPhone: "+2250700000011",
+    description: "Vêtements, sacs et accessoires tendance, livrés à Lomé.",
+    city: "Lomé, Bè",
+    whatsapp: "+22890000011",
+    ownerPhone: "+22890000011",
     ownerName: "Aïcha Koné",
     verified: true,
     program: { type: "PERCENT", value: 12, requiresApproval: false },
@@ -43,9 +43,9 @@ export const DEMO_SHOPS: DemoShop[] = [
     slug: "tech-express",
     name: "Tech Express",
     description: "Téléphones, casques et objets connectés garantis 6 mois.",
-    city: "Abidjan, Plateau",
-    whatsapp: "+2250700000012",
-    ownerPhone: "+2250700000012",
+    city: "Lomé, Tokoin",
+    whatsapp: "+22890000012",
+    ownerPhone: "+22890000012",
     ownerName: "Yao Kouassi",
     verified: false,
     program: { type: "FIXED", value: 2500, requiresApproval: true },
@@ -141,9 +141,9 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
 ];
 
 export const DEMO_AFFILIATES = [
-  { phone: "+2250700000021", fullName: "Koffi Mensah", city: "Abidjan, Yopougon", promoCode: "KOFFI10" },
-  { phone: "+2250700000022", fullName: "Awa Traoré", city: "Bouaké", promoCode: "AWA10" },
-  { phone: "+2250700000023", fullName: "Junior Bamba", city: "Abidjan, Abobo", promoCode: "JUNIOR10" },
+  { phone: "+22890000021", fullName: "Koffi Mensah", city: "Lomé, Adidogomé", promoCode: "KOFFI10" },
+  { phone: "+22890000022", fullName: "Awa Traoré", city: "Kara", promoCode: "AWA10" },
+  { phone: "+22890000023", fullName: "Junior Bamba", city: "Lomé, Agoè", promoCode: "JUNIOR10" },
 ] as const;
 
-export const DEMO_ADMIN = { phone: "+2250700000001", fullName: "Admin Affiliator" } as const;
+export const DEMO_ADMIN = { phone: "+22890000001", fullName: "Admin Affiliator" } as const;

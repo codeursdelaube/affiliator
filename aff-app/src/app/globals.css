@@ -106,6 +106,12 @@
   h3 {
     @apply font-display;
   }
+  a {
+    color: var(--color-green-dark);
+  }
+  a:hover {
+    color: var(--color-green-darker);
+  }
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--color-green-dark);
     outline-offset: 2px;
@@ -124,5 +130,27 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Champ de saisie (DESIGN.md §4) : 56px, bordure 1.5px, actif = 2px vert foncé. */
+@utility field {
+  height: 56px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-inline: 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-line-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 16px;
+  &:focus {
+    outline: none;
+    border: 2px solid var(--color-green-dark);
+    padding-inline: 15.5px;
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--color-danger);
   }
 }

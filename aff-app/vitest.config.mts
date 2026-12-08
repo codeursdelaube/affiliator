@@ -5,8 +5,11 @@ import { defineConfig } from "vitest/config";
  * Sous Windows, un lecteur en minuscule (« c:\ » transmis par l'éditeur) fait charger Vitest
  * deux fois (« failed to find the current suite »). On normalise la racine en « C:\ ».
  */
+const upperDrive = (p: string) => p.replace(/^([a-z]):/, (_, d: string) => `${d.toUpperCase()}:`);
+// Voir scripts/vitest.mjs : passer par `npm run test` sous Windows.
+
 const fromHere = (p: string) =>
-  fileURLToPath(new URL(p, import.meta.url)).replace(/^([a-z]):/, (_, d: string) => `${d.toUpperCase()}:`);
+  upperDrive(fileURLToPath(new URL(p, import.meta.url)));
 
 export default defineConfig({
   root: fromHere("./"),

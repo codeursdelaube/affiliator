@@ -26,11 +26,12 @@ L'application **refuse de démarrer** si une variable obligatoire manque ou si S
 - Si le mot de passe contient des caractères spéciaux, les encoder dans l'URL (`@` → `%40`).
 - Clés au nouveau format : `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`) et `SUPABASE_SECRET_KEY` (`sb_secret_…`), **utilisées uniquement côté serveur**.
 - La migration `security_rls_triggers` active RLS sur toutes les tables (aucun accès via l'API REST publique), rend le grand livre immuable, crée le profil à l'inscription et les buckets `product-images` / `shop-logos`.
-- Activer le fournisseur **Phone** dans Supabase Auth (fournisseur SMS à choisir) pour la connexion par OTP.
+- **Connexion par SMS** : dans Supabase › Authentication › Sign In / Providers › **Phone**, activer le fournisseur et renseigner un fournisseur SMS (Twilio, MessageBird, Vonage…).
+  Pour tester sans envoyer de SMS : *Test Phone Numbers and OTPs*, par exemple `22890000021=123456` (sans `+`).
 
 ### Comptes de démonstration (seed)
 
-Numéros fictifs : admin `+2250700000001`, boutiques `+2250700000011` (Akwaba Style) et `+2250700000012` (Tech Express), affiliés `+2250700000021` à `+2250700000023` (codes promo `KOFFI10`, `AWA10`, `JUNIOR10`).
+Numéros fictifs : admin `+22890000001`, boutiques `+22890000011` (Akwaba Style) et `+22890000012` (Tech Express), affiliés `+22890000021` à `+22890000023` (codes promo `KOFFI10`, `AWA10`, `JUNIOR10`).
 
 ## Scripts
 
@@ -51,7 +52,7 @@ Numéros fictifs : admin `+2250700000001`, boutiques `+2250700000011` (Akwaba St
 ## Avancement
 
 - [x] Phase 1 — Fondations : projet, thème, env, Prisma + Supabase, migrations, RLS, seed, accueil
-- [ ] Phase 2 — Authentification et profils
+- [x] Phase 2 — Authentification et profils
 - [ ] Phase 3 — Boutique
 - [ ] Phase 4 — Affilié
 - [ ] Phase 5 — Liens et commandes
