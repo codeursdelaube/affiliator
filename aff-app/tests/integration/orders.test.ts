@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import { accountId, postTransaction } from "@/server/ledger";
+import { autoReceiveOrders, matureCommissions } from "@/server/orders/jobs";
 import { applyShopAction, createOrder, markReceived, OrderError } from "@/server/orders/service";
 
 /**
@@ -31,8 +32,13 @@ let link: Link;
 let ownerId: string;
 const customerPhone = `+2289${String(Date.now()).slice(-7)}`;
 
-async function balance(kind: "SHOP_AVAILABLE" | "SHOP_LOCKED", profileId: string) {
+async function balance(kind: "SHOP_AVAILABLE" | "SHOP_LOCKED" | "AFFILIATE_AVAILABLE", profileId: string) {
   const a = await db.ledgerAccount.findUnique({ where: { kind_profileId: { kind, profileId } } });
+  return a?.balance ?? 0;
+}
+
+async function platformRevenue() {
+  const a = await db.ledgerAccount.findFirst({ where: { kind: "PLATFORM_REVENUE", profileId: null } });
   return a?.balance ?? 0;
 }
 
@@ -134,6 +140,50 @@ describe("cycle d'une commande", () => {
     expect(created.commission).toBeNull();
     expect(created.linkId).toBeNull();
     await applyShopAction(created.shopId, created.id, "cancel");
+  });
+
+  it("crons : réception automatique après 72 h, puis validation et crédit de l'affilié", async () => {
+    const { number } = await order({ cookieLinkId: link.id });
+    const created = await db.order.findUniqueOrThrow({ where: { number }, include: { commission: true } });
+    const c = created.commission!;
+    await applyShopAction(created.shopId, created.id, "confirm");
+    await applyShopAction(created.shopId, created.id, "deliver");
+
+    // Livrée il y a 100 h sans contestation.
+    await db.order.update({ where: { id: created.id }, data: { deliveredAt: new Date(Date.now() - 100 * 3600_000) } });
+    await autoReceiveOrders();
+    const received = await db.commission.findUniqueOrThrow({ where: { id: c.id } });
+    expect(received.status).toBe("MATURING");
+
+    // Délai de validation écoulé.
+    await db.commission.update({ where: { id: c.id }, data: { maturesAt: new Date(Date.now() - 60_000) } });
+    const locked = await balance("SHOP_LOCKED", ownerId);
+    const earned = await balance("AFFILIATE_AVAILABLE", link.affiliateId);
+    const revenue = await platformRevenue();
+    await matureCommissions();
+    await matureCommissions(); // rejouer ne fait rien
+
+    const done = await db.order.findUniqueOrThrow({ where: { id: created.id }, include: { commission: true } });
+    expect(done.status).toBe("VALIDATED");
+    expect(done.commission?.status).toBe("AVAILABLE");
+    expect(await balance("SHOP_LOCKED", ownerId)).toBe(locked - c.affiliateAmount - c.platformFee);
+    expect(await balance("AFFILIATE_AVAILABLE", link.affiliateId)).toBe(earned + c.affiliateAmount);
+    expect(await platformRevenue()).toBe(revenue + c.platformFee);
+  });
+
+  it("litige : la commission gelée n'est pas validée par le cron", async () => {
+    const { number, confirmToken } = await order({ cookieLinkId: link.id });
+    const created = await db.order.findUniqueOrThrow({ where: { number }, include: { commission: true } });
+    await applyShopAction(created.shopId, created.id, "confirm");
+    await applyShopAction(created.shopId, created.id, "deliver");
+    await markReceived(created.id);
+    const { reportProblem } = await import("@/server/orders/service");
+    await reportProblem(number, confirmToken, "Produit abîmé à la livraison");
+    await db.commission.update({ where: { id: created.commission!.id }, data: { maturesAt: new Date(Date.now() - 60_000) } });
+    await matureCommissions();
+    const after = await db.order.findUniqueOrThrow({ where: { id: created.id }, include: { commission: true } });
+    expect(after.status).toBe("DISPUTED");
+    expect(after.commission?.status).toBe("FROZEN");
   });
 
   it("grand livre équilibré : somme = 0 et soldes = somme des lignes", async () => {

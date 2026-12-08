@@ -1,7 +1,8 @@
 /**
  * Seed de démonstration : 1 admin, 2 boutiques, 9 produits, 3 affiliés.
  * Idempotent (upserts). Nécessite DIRECT_URL + clés Supabase (création des comptes Auth).
- * Lancement : npm run db:seed
+ * Lancement : npm run db:seed (condition « react-server » : le seed passe par src/server/ledger,
+ * seul module autorisé à écrire dans le grand livre).
  */
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
@@ -9,6 +10,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Role } from "../src/generated/prisma/client";
 import { DEMO_ADMIN, DEMO_AFFILIATES, DEMO_PRODUCTS, DEMO_SHOPS } from "../src/content/demo";
 import { newLinkCode } from "../src/lib/codes";
+import { accountId, postTransaction } from "../src/server/ledger";
+
+/** Recharge de démo de chaque boutique (FCFA), pour que ses produits apparaissent au catalogue. */
+const DEMO_TOPUP = 50_000;
 
 config({ path: [".env.local", ".env"], quiet: true });
 
@@ -69,6 +74,33 @@ async function ensureLedgerAccounts(profileId: string, roles: Role[]) {
   }
 }
 
+/**
+ * Recharge de démo idempotente : un Payment SUCCEEDED + l'écriture TOPUP correspondante
+ * (SASPAY_EXTERNAL −m, SHOP_AVAILABLE +m), comme le ferait le webhook SasPay.
+ */
+async function demoTopup(ownerId: string) {
+  const key = `demo-topup:${ownerId}`;
+  const payment = await db.payment.upsert({
+    where: { idempotencyKey: key },
+    create: { profileId: ownerId, amount: DEMO_TOPUP, status: "SUCCEEDED", idempotencyKey: key },
+    update: {},
+  });
+  await db.$transaction(async (tx) => {
+    const external = await accountId(tx, "SASPAY_EXTERNAL", null);
+    const available = await accountId(tx, "SHOP_AVAILABLE", ownerId);
+    await postTransaction(tx, {
+      type: "TOPUP",
+      idempotencyKey: `topup:${payment.id}`,
+      paymentId: payment.id,
+      memo: "Recharge de démonstration",
+      lines: [
+        { accountId: external, amount: -payment.amount },
+        { accountId: available, amount: payment.amount },
+      ],
+    });
+  });
+}
+
 async function main() {
   console.log("→ Administrateur");
   await ensureProfile({ ...DEMO_ADMIN, roles: ["ADMIN"] });
@@ -82,6 +114,7 @@ async function main() {
       city: s.city,
     });
     await ensureLedgerAccounts(owner.id, ["SHOP"]);
+    await demoTopup(owner.id);
 
     const shopData = {
       name: s.name,

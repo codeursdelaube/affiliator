@@ -64,7 +64,7 @@ Ces comptes sont liés à des numéros fictifs et servent de **données** (bouti
 - [x] Phase 3 — Boutique
 - [x] Phase 4 — Affilié
 - [x] Phase 5 — Liens et commandes
-- [ ] Phase 6 — Grand livre et commissions
+- [x] Phase 6 — Grand livre et commissions
 - [ ] Phase 7 — SasPay
 - [ ] Phase 8 — Administration et confiance
 - [ ] Phase 9 — Finitions

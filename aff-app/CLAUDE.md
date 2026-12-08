@@ -72,6 +72,12 @@ En fin de phase : `lint`, `typecheck`, `test` doivent passer, puis commit `feat:
 - Boutique : `/boutique/commandes` (filtres + recherche), `/boutique/commandes/[id]` (client, commission bloquée, suivi, lien de confirmation à envoyer).
 - Grand livre : `src/server/ledger/index.ts` (`postTransaction`, `lockCommission`, `releaseCommission`, `validateCommission`, `MONEY_TX`) ; règles pures `src/lib/ledger-rules.ts`.
 
+## Grand livre et crons (phase 6)
+
+- Crons (`vercel.json`, **quotidiens** : le plan Vercel gratuit refuse plus fréquent ; passer en horaire sur un plan Pro) : `/api/cron/auto-receive` (livrées depuis `autoReceiveHours` ⇒ reçues) et `/api/cron/mature-commissions` (MATURING échues ⇒ VALIDATED / AVAILABLE + écriture `VALIDATE`). Protégés par `Authorization: Bearer CRON_SECRET` (`src/server/cron.ts`, comparaison à temps constant). Logique : `src/server/orders/jobs.ts`.
+- Seed : recharge de démo idempotente de 50 000 FCFA par boutique (`Payment` SUCCEEDED + `TOPUP`), via `src/server/ledger` (seed lancé avec `--conditions=react-server`).
+- `npm run test:integration` vérifie le cycle complet, les crons, le litige et **somme du grand livre = 0 / soldes = somme des lignes**.
+
 ## Variables d'environnement
 
 Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`, **jamais exposées au navigateur** (pas de `NEXT_PUBLIC_` pour Supabase : le navigateur n'appelle jamais l'API Supabase ; seule exception, la redirection de connexion Google passe par le domaine Supabase). L'app refuse de démarrer si une variable obligatoire manque (`src/instrumentation.ts`) ; `SKIP_ENV_VALIDATION=1` uniquement pour lint/CI. SasPay hors production = **sandbox obligatoire** (vérifié au démarrage).
