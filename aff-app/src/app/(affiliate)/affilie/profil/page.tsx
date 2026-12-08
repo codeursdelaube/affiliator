@@ -29,7 +29,9 @@ export default async function AffiliateProfilePage() {
         <Avatar name={profile.fullName} size={56} />
         <div className="min-w-0">
           <h1 className="m-0 text-[26px] font-extrabold md:text-[30px]">{t.profile.title}</h1>
-          <p className="m-0 text-sm text-muted">{formatPhone(profile.phone)}</p>
+          <p className="m-0 text-sm text-muted">
+            {[profile.email, profile.phone ? formatPhone(profile.phone) : null].filter(Boolean).join(" · ")}
+          </p>
         </div>
       </div>
 

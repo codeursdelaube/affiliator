@@ -44,6 +44,7 @@ async function ensureProfile(input: {
 
   const data = {
     phone: input.phone,
+    phoneVerifiedAt: new Date(), // comptes créés par numéro (phone_confirm)
     fullName: input.fullName,
     roles: input.roles,
     city: input.city ?? null,

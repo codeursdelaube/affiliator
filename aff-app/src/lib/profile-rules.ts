@@ -49,11 +49,12 @@ export function safeNext(next: string | null | undefined): string | null {
   return ALLOWED_NEXT.test(next) ? next : null;
 }
 
-/** Profil complet = nom renseigné, au moins un rôle, charte acceptée. */
+/** Profil complet = nom et numéro WhatsApp renseignés, au moins un rôle, charte acceptée. */
 export function isProfileComplete(p: {
   fullName: string;
+  phone: string | null;
   roles: readonly AppRole[];
   charterAcceptedAt: Date | null;
 }): boolean {
-  return p.fullName.trim().length > 0 && p.roles.length > 0 && p.charterAcceptedAt !== null;
+  return p.fullName.trim().length > 0 && !!p.phone && p.roles.length > 0 && p.charterAcceptedAt !== null;
 }

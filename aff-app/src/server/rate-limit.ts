@@ -26,6 +26,9 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
 /** Limites utilisées par l'application (clé → [nombre, fenêtre en secondes]). */
 export const LIMITS = {
   otpPerPhone: [3, 10 * 60],
+  otpPerEmail: [3, 10 * 60],
+  oauthPerClient: [20, 60 * 60],
   otpPerClient: [10, 60 * 60],
   verifyPerPhone: [6, 10 * 60],
+  verifyPerEmail: [6, 10 * 60],
 } as const satisfies Record<string, readonly [number, number]>;

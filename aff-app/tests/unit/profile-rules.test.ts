@@ -54,11 +54,17 @@ describe("redirections", () => {
 });
 
 describe("profil complet", () => {
-  it("exige nom, rôle et charte", () => {
-    const base = { fullName: "Koffi", roles: ["AFFILIATE"] as const, charterAcceptedAt: new Date() };
+  it("exige nom, numéro, rôle et charte", () => {
+    const base = {
+      fullName: "Koffi",
+      phone: "+22890000021" as string | null,
+      roles: ["AFFILIATE"] as const,
+      charterAcceptedAt: new Date(),
+    };
     expect(isProfileComplete(base)).toBe(true);
     expect(isProfileComplete({ ...base, fullName: " " })).toBe(false);
     expect(isProfileComplete({ ...base, roles: [] })).toBe(false);
     expect(isProfileComplete({ ...base, charterAcceptedAt: null })).toBe(false);
+    expect(isProfileComplete({ ...base, phone: null })).toBe(false);
   });
 });

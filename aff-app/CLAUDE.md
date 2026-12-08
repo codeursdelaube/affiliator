@@ -16,7 +16,7 @@ Interface en **français**, mobile d'abord (360 px), PWA. Cahier des charges com
 
 ## Stack
 
-Next.js 16 (App Router, `cacheComponents` activé, `proxy.ts` remplace `middleware.ts`) · TypeScript strict · Tailwind 4 + daisyUI 5 (thème clair `affiliator` dans `src/app/globals.css`, pas de thème sombre au MVP) · Bricolage Grotesque (titres) + Inter (texte) via `next/font` · lucide-react · motion (`motion/react`, respecte reduced-motion) · Supabase (Postgres, Auth téléphone + OTP, Storage) · Prisma 7 (`prisma.config.ts`, client généré dans `src/generated/prisma`, adaptateur `@prisma/adapter-pg`) · zod 4 · react-hook-form · nanoid · date-fns (fr) · Vitest · Playwright.
+Next.js 16 (App Router, `cacheComponents` activé, `proxy.ts` remplace `middleware.ts`) · TypeScript strict · Tailwind 4 + daisyUI 5 (thème clair `affiliator` dans `src/app/globals.css`, pas de thème sombre au MVP) · Bricolage Grotesque (titres) + Inter (texte) via `next/font` · lucide-react · motion (`motion/react`, respecte reduced-motion) · Supabase (Postgres, Auth Google + code email, Storage) · Prisma 7 (`prisma.config.ts`, client généré dans `src/generated/prisma`, adaptateur `@prisma/adapter-pg`) · zod 4 · react-hook-form · nanoid · date-fns (fr) · Vitest · Playwright.
 
 Avec `cacheComponents`, toute lecture de cookies/session/base doit être sous `<Suspense>` ou dans un composant `use cache` : lire `node_modules/next/dist/docs/` en cas de doute.
 
@@ -47,16 +47,17 @@ En fin de phase : `lint`, `typecheck`, `test` doivent passer, puis commit `feat:
 
 ## Authentification (phase 2)
 
-- Connexion par téléphone + OTP SMS (`/connexion`, Server Actions `sendCodeAction` / `verifyCodeAction`), limitée en débit (`src/server/rate-limit.ts`).
+- Connexion par **Google** (`googleSignInAction`) ou **code email** (`sendEmailCodeAction` / `verifyEmailCodeAction`) sur `/connexion`, limitée en débit (`src/server/rate-limit.ts`). Retour Google et lien email : `src/app/auth/callback/route.ts` (`?code=` PKCE ou `?token_hash=&type=email`). Logique commune d'après-connexion : `src/server/sign-in.ts` (`landingAfterSignIn`). Pas de SMS (fournisseur non choisi).
+- Le **numéro WhatsApp** (`Profile.phone`, E.164, unique, nullable) est saisi sur `/bienvenue` et fait partie du profil complet ; **non vérifié** (`phoneVerifiedAt` null) tant qu'il n'a pas été confirmé par code : **vérification obligatoire avant le premier retrait (phase 7)**. Changer de numéro remet `phoneVerifiedAt` à null.
 - Numéros en E.164 (`src/lib/phone.ts`), pays par défaut `DEFAULT_COUNTRY` = TG (TODO à confirmer).
 - `src/proxy.ts` rafraîchit la session et renvoie vers `/connexion` ; **le rôle est toujours revérifié côté serveur** via `src/server/auth.ts` (`requireSession`, `requireProfile`, `requireRole`) dans chaque page et action.
 - `getAuthUserId` appelle `await io()` avant de lire la session (heure courante interdite au prérendu avec cacheComponents).
-- Profil incomplet ⇒ `/bienvenue` (rôles boutique/affilié, nom, ville, date de naissance pour les affiliés, charte). `completeProfile` crée les comptes du grand livre et le code promo.
+- Profil incomplet ⇒ `/bienvenue` (rôles boutique/affilié, nom, numéro WhatsApp, ville, date de naissance pour les affiliés, charte). `completeProfile` crée les comptes du grand livre et le code promo.
 - Espaces : `(affiliate)/affilie`, `(shop)/boutique`, `(admin)/admin`, gabarit commun `src/components/nav/AreaShell.tsx` (contenu rendu sous `<Suspense>` après `requireRole`).
 
 ## Variables d'environnement
 
-Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`, **jamais exposées au navigateur** (pas de `NEXT_PUBLIC_` pour Supabase : le navigateur ne parle jamais à Supabase directement). L'app refuse de démarrer si une variable obligatoire manque (`src/instrumentation.ts`) ; `SKIP_ENV_VALIDATION=1` uniquement pour lint/CI. SasPay hors production = **sandbox obligatoire** (vérifié au démarrage).
+Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`, **jamais exposées au navigateur** (pas de `NEXT_PUBLIC_` pour Supabase : le navigateur n'appelle jamais l'API Supabase ; seule exception, la redirection de connexion Google passe par le domaine Supabase). L'app refuse de démarrer si une variable obligatoire manque (`src/instrumentation.ts`) ; `SKIP_ENV_VALIDATION=1` uniquement pour lint/CI. SasPay hors production = **sandbox obligatoire** (vérifié au démarrage).
 
 ## Sécurité (non négociable)
 
@@ -109,4 +110,4 @@ Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHA
 
 ## Points ouverts (TODO, ne pas inventer)
 
-Pays de lancement et devise (XOF/XAF) · clés SasPay · activation des payouts SasPay · frais SasPay et qui les paie · fournisseur SMS OTP · hébergeur avec IP de sortie fixe.
+Pays de lancement et devise (XOF/XAF) · clés SasPay · activation des payouts SasPay · frais SasPay et qui les paie · fournisseur SMS (vérification du numéro avant retrait) · SMTP de production pour les emails de connexion · hébergeur avec IP de sortie fixe.

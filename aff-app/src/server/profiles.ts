@@ -4,6 +4,13 @@ import { promoCodeBase, promoCodeCandidate } from "@/lib/profile-rules";
 import { db } from "@/server/db";
 import { ensureLedgerAccounts } from "@/server/ledger/accounts";
 
+/** Le numéro saisi appartient déjà à un autre compte (un numéro = un compte). */
+export class PhoneTakenError extends Error {
+  constructor() {
+    super("Numéro déjà utilisé par un autre compte");
+  }
+}
+
 /** Attribue un code promo unique (KOFFI10, KOFFI37…) ; réessaie en cas de collision. */
 async function assignPromoCode(tx: Prisma.TransactionClient, profileId: string, fullName: string) {
   const base = promoCodeBase(fullName);
@@ -20,29 +27,54 @@ async function assignPromoCode(tx: Prisma.TransactionClient, profileId: string, 
 
 /**
  * Complète le profil après la première connexion : rôles (jamais ADMIN ici), identité, charte,
- * comptes du grand livre, code promo affilié, numéro de retrait = numéro de connexion.
+ * numéro WhatsApp (non vérifié s'il change), comptes du grand livre, code promo affilié,
+ * numéro de retrait = numéro WhatsApp par défaut.
  */
 export async function completeProfile(
   profileId: string,
-  input: { roles: Role[]; fullName: string; city: string | null; birthDate: Date | null },
+  input: { roles: Role[]; fullName: string; phone: string; city: string | null; birthDate: Date | null },
 ) {
   const roles = input.roles.filter((r) => r === "SHOP" || r === "AFFILIATE");
   if (roles.length === 0) throw new Error("Aucun rôle choisi");
 
+  try {
+    await completeProfileTx(profileId, roles, input);
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002" &&
+      JSON.stringify(error.meta ?? {}).includes("phone")
+    ) {
+      throw new PhoneTakenError();
+    }
+    throw error;
+  }
+}
+
+async function completeProfileTx(
+  profileId: string,
+  roles: Role[],
+  input: { fullName: string; phone: string; city: string | null; birthDate: Date | null },
+) {
   await db.$transaction(async (tx) => {
     const current = await tx.profile.findUniqueOrThrow({ where: { id: profileId } });
+    const owner = await tx.profile.findUnique({ where: { phone: input.phone }, select: { id: true } });
+    if (owner && owner.id !== profileId) throw new PhoneTakenError();
+    const phoneChanged = current.phone !== input.phone;
     // On conserve un éventuel rôle ADMIN attribué par l'équipe.
     const merged = Array.from(new Set<Role>([...current.roles, ...roles]));
     await tx.profile.update({
       where: { id: profileId },
       data: {
         fullName: input.fullName,
+        phone: input.phone,
+        phoneVerifiedAt: phoneChanged ? null : current.phoneVerifiedAt,
         city: input.city,
         birthDate: input.birthDate ?? current.birthDate,
         roles: merged,
         charterAcceptedAt: current.charterAcceptedAt ?? new Date(),
         payoutPhone: merged.includes("AFFILIATE")
-          ? (current.payoutPhone ?? current.phone)
+          ? (current.payoutPhone ?? input.phone)
           : current.payoutPhone,
       },
     });

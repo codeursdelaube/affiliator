@@ -26,12 +26,20 @@ L'application **refuse de démarrer** si une variable obligatoire manque ou si S
 - Si le mot de passe contient des caractères spéciaux, les encoder dans l'URL (`@` → `%40`).
 - Clés au nouveau format : `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`) et `SUPABASE_SECRET_KEY` (`sb_secret_…`), **utilisées uniquement côté serveur**.
 - La migration `security_rls_triggers` active RLS sur toutes les tables (aucun accès via l'API REST publique), rend le grand livre immuable, crée le profil à l'inscription et les buckets `product-images` / `shop-logos`.
-- **Connexion par SMS** : dans Supabase › Authentication › Sign In / Providers › **Phone**, activer le fournisseur et renseigner un fournisseur SMS (Twilio, MessageBird, Vonage…).
-  Pour tester sans envoyer de SMS : *Test Phone Numbers and OTPs*, par exemple `22890000021=123456` (sans `+`).
+- **Connexion** : par **Google** ou par **code email** (pas de SMS). Le numéro WhatsApp est demandé ensuite sur `/bienvenue`.
+  1. *Authentication › URL Configuration* : **Site URL** = l'URL de l'app (`http://localhost:3000` en local), et dans **Redirect URLs** ajouter `http://localhost:3000/auth/callback**` (et l'équivalent du domaine de production).
+  2. *Authentication › Sign In / Providers › Google* : activer, coller le **Client ID** et le **Client Secret** créés dans Google Cloud Console (*APIs & Services › Credentials › OAuth client ID*, type « Web application »), avec comme **Authorized redirect URI** l'adresse de rappel affichée par Supabase (`https://<projet>.supabase.co/auth/v1/callback`).
+  3. *Authentication › Emails › Templates › Magic Link* : remplacer le contenu pour envoyer le code **et** un lien qui marche sur n'importe quel appareil :
+     ```html
+     <h2>Ton code de connexion</h2>
+     <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
+     <p>Ou touche ce lien : <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">me connecter</a></p>
+     ```
+  4. L'envoi d'emails intégré de Supabase est limité (quelques emails par heure, adresses de l'équipe du projet seulement) : en production, configurer un **SMTP** (*Authentication › Emails › SMTP Settings*, ex. Resend, Brevo).
 
 ### Comptes de démonstration (seed)
 
-Numéros fictifs : admin `+22890000001`, boutiques `+22890000011` (Akwaba Style) et `+22890000012` (Tech Express), affiliés `+22890000021` à `+22890000023` (codes promo `KOFFI10`, `AWA10`, `JUNIOR10`).
+Ces comptes sont liés à des numéros fictifs et servent de **données** (boutiques, produits, affiliés) : on ne s'y connecte pas. Pour tester, se connecter avec son propre compte Google ou email. Numéros : admin `+22890000001`, boutiques `+22890000011` (Akwaba Style) et `+22890000012` (Tech Express), affiliés `+22890000021` à `+22890000023` (codes promo `KOFFI10`, `AWA10`, `JUNIOR10`).
 
 ## Scripts
 

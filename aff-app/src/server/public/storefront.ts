@@ -56,7 +56,15 @@ export async function getPublicProduct(slug: string, productId: string) {
       available: true,
       images: { orderBy: { position: "asc" }, select: { url: true } },
       shop: {
-        select: { id: true, slug: true, name: true, logoUrl: true, whatsapp: true, verified: true, city: true },
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          logoUrl: true,
+          whatsapp: true,
+          verified: true,
+          city: true,
+        },
       },
     },
   });

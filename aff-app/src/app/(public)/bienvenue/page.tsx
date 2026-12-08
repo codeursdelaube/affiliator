@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { t } from "@/lib/i18n/fr";
+import { splitE164 } from "@/lib/phone";
 import { homeForRoles, isProfileComplete } from "@/lib/profile-rules";
 import { requireSession } from "@/server/auth";
 import { WelcomeForm } from "./WelcomeForm";
@@ -33,6 +34,7 @@ async function WelcomeGate({ searchParams }: { searchParams: PageProps<"/bienven
       defaultRole={role === "boutique" ? "SHOP" : role === "affilie" ? "AFFILIATE" : undefined}
       defaultName={profile.fullName}
       defaultCity={profile.city ?? ""}
+      defaultPhone={splitE164(profile.phone)}
     />
   );
 }

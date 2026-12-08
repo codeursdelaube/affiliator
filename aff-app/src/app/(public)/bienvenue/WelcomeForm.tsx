@@ -5,6 +5,7 @@ import { Check, MessageCircle, ShoppingBag, type LucideIcon } from "lucide-react
 import { useActionState, useState } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { PhoneInput } from "@/components/ui/PhoneInput";
 import { t } from "@/lib/i18n/fr";
 import { canWithdrawByAge } from "@/lib/profile-rules";
 import { completeProfileAction, type WelcomeState } from "./actions";
@@ -13,10 +14,12 @@ export function WelcomeForm({
   defaultRole,
   defaultName,
   defaultCity,
+  defaultPhone,
 }: {
   defaultRole?: "SHOP" | "AFFILIATE";
   defaultName: string;
   defaultCity: string;
+  defaultPhone: { country: string; national: string };
 }) {
   const [state, action, pending] = useActionState<WelcomeState, FormData>(completeProfileAction, {
     status: "idle",
@@ -75,6 +78,17 @@ export function WelcomeForm({
           aria-invalid={!!err.fullName || undefined}
           aria-describedby={err.fullName ? "fullName-error" : undefined}
           className="field"
+        />
+      </Field>
+
+      <Field label={t.welcome.phoneLabel} htmlFor="phone" error={err.phone} help={t.welcome.phoneHelp}>
+        <PhoneInput
+          id="phone"
+          countryLabel={t.auth.countryLabel}
+          defaultCountry={defaultPhone.country}
+          defaultValue={defaultPhone.national}
+          invalid={!!err.phone}
+          describedBy={err.phone ? "phone-error" : "phone-help"}
         />
       </Field>
 

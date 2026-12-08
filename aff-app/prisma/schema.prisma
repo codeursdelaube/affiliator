@@ -95,7 +95,9 @@ enum ReportStatus {
 
 model Profile {
   id                   String        @id @db.Uuid // = auth.users.id de Supabase
-  phone                String        @unique
+  phone                String?       @unique // E.164, saisi sur /bienvenue ; unique par compte
+  phoneVerifiedAt      DateTime? // vérifié par code avant le premier retrait (phase 7)
+  email                String? // email de connexion (Google ou code par email), copié depuis Supabase Auth
   fullName             String
   city                 String?
   avatarUrl            String?

@@ -3,13 +3,16 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { t } from "@/lib/i18n/fr";
+import { toE164 } from "@/lib/phone";
 import { homeForRoles } from "@/lib/profile-rules";
 import { requireSession } from "@/server/auth";
-import { completeProfile } from "@/server/profiles";
+import { completeProfile, PhoneTakenError } from "@/server/profiles";
 
 export type WelcomeState = {
   status: "idle" | "error";
-  errors?: Partial<Record<"roles" | "fullName" | "city" | "birthDate" | "charter" | "form", string>>;
+  errors?: Partial<
+    Record<"roles" | "fullName" | "phone" | "city" | "birthDate" | "charter" | "form", string>
+  >;
 };
 
 const today = () => new Date();
@@ -18,6 +21,8 @@ const schema = z
   .object({
     roles: z.array(z.enum(["SHOP", "AFFILIATE"])).min(1, t.welcome.rolesError),
     fullName: z.string().trim().min(2, "Indique ton nom.").max(80),
+    country: z.string().length(2),
+    phone: z.string().trim().max(32),
     city: z.string().trim().max(80).optional(),
     birthDate: z
       .string()
@@ -27,6 +32,14 @@ const schema = z
         message: "Date de naissance invalide.",
       }),
     charter: z.literal("on", { message: t.welcome.charterRequired }),
+  })
+  .transform((v, ctx) => {
+    const e164 = toE164(v.country, v.phone);
+    if (!e164) {
+      ctx.addIssue({ code: "custom", path: ["phone"], message: t.auth.errors.invalidPhone });
+      return z.NEVER;
+    }
+    return { ...v, phone: e164 };
   })
   .refine((v) => !v.roles.includes("AFFILIATE") || v.birthDate !== null, {
     path: ["birthDate"],
@@ -38,6 +51,8 @@ export async function completeProfileAction(_prev: WelcomeState, formData: FormD
   const parsed = schema.safeParse({
     roles: formData.getAll("roles"),
     fullName: formData.get("fullName"),
+    country: formData.get("country"),
+    phone: formData.get("phone") ?? "",
     city: formData.get("city") || undefined,
     birthDate: formData.get("birthDate") || undefined,
     charter: formData.get("charter") ?? undefined,
@@ -51,7 +66,12 @@ export async function completeProfileAction(_prev: WelcomeState, formData: FormD
     return { status: "error", errors };
   }
 
-  const { roles, fullName, city, birthDate } = parsed.data;
-  await completeProfile(profile.id, { roles, fullName, city: city || null, birthDate });
+  const { roles, fullName, phone, city, birthDate } = parsed.data;
+  try {
+    await completeProfile(profile.id, { roles, fullName, phone, city: city || null, birthDate });
+  } catch (error) {
+    if (error instanceof PhoneTakenError) return { status: "error", errors: { phone: t.welcome.phoneTaken } };
+    throw error;
+  }
   redirect(homeForRoles(roles));
 }

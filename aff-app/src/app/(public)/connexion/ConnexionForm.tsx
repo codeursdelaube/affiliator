@@ -1,56 +1,77 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { OtpInput } from "@/components/ui/OtpInput";
+import { useActionState, useEffect, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { Notice } from "@/components/ui/Notice";
-import { PhoneInput } from "@/components/ui/PhoneInput";
 import { buttonClass } from "@/components/ui/Button";
 import { t } from "@/lib/i18n/fr";
-import { COUNTRIES, DEFAULT_COUNTRY, formatPhone } from "@/lib/phone";
-import { sendCodeAction, type SendCodeState, verifyCodeAction, type VerifyCodeState } from "./actions";
+import {
+  googleSignInAction,
+  sendEmailCodeAction,
+  type SendCodeState,
+  verifyEmailCodeAction,
+  type VerifyCodeState,
+} from "./actions";
 
 const RESEND_DELAY = 60;
 
-export function ConnexionForm({
-  next,
-  role,
-  suspended,
-}: {
-  next?: string;
-  role?: string;
-  suspended?: boolean;
-}) {
-  const [sendState, sendAction, sending] = useActionState<SendCodeState, FormData>(sendCodeAction, {
+export function ConnexionForm({ next, role, error }: { next?: string; role?: string; error?: string }) {
+  const [sendState, sendAction, sending] = useActionState<SendCodeState, FormData>(sendEmailCodeAction, {
     status: "idle",
   });
-  const [verifyState, verifyAction, verifying] = useActionState<VerifyCodeState, FormData>(verifyCodeAction, {
-    status: "idle",
-  });
+  const [verifyState, verifyAction, verifying] = useActionState<VerifyCodeState, FormData>(
+    verifyEmailCodeAction,
+    { status: "idle" },
+  );
   const [editing, setEditing] = useState(false);
-  const codeForm = useRef<HTMLFormElement>(null);
-
   const sent = sendState.status === "sent" && !editing ? sendState : null;
   const remaining = useCountdown(sent?.sentAt);
 
+  const intent = (
+    <>
+      {next ? <input type="hidden" name="next" value={next} /> : null}
+      {role ? <input type="hidden" name="role" value={role} /> : null}
+    </>
+  );
+
   return (
-    <div className="flex flex-col gap-7">
-      {suspended ? (
+    <div className="flex flex-col gap-6">
+      {error ? (
         <Notice tone="danger" role="alert">
-          {t.auth.suspended}
+          {error}
         </Notice>
       ) : null}
 
+      <form action={googleSignInAction}>
+        {intent}
+        <GoogleButton />
+      </form>
+
+      <div className="flex items-center gap-3 text-sm text-muted" aria-hidden="true">
+        <span className="h-px flex-1 bg-line" />
+        {t.auth.or}
+        <span className="h-px flex-1 bg-line" />
+      </div>
+
       {!sent ? (
-        <form action={sendAction} className="flex flex-col gap-4" onSubmit={() => setEditing(false)}>
-          <label htmlFor="tel" className="text-sm font-semibold">
-            {t.auth.phoneLabel}
+        <form action={sendAction} className="flex flex-col gap-3" onSubmit={() => setEditing(false)}>
+          {intent}
+          <label htmlFor="email" className="text-sm font-semibold">
+            {t.auth.emailLabel}
           </label>
-          <PhoneInput
-            id="tel"
-            countryLabel={t.auth.countryLabel}
-            invalid={sendState.status === "error"}
-            describedBy={sendState.status === "error" ? "send-error" : undefined}
+          <input
+            id="email"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            required
+            defaultValue={sendState.status === "sent" ? sendState.email : undefined}
+            placeholder={t.auth.emailPlaceholder}
+            aria-invalid={sendState.status === "error" || undefined}
+            aria-describedby={sendState.status === "error" ? "send-error" : undefined}
+            className="field"
           />
           {sendState.status === "error" ? (
             <p id="send-error" role="alert" className="m-0 text-sm font-medium text-danger">
@@ -61,57 +82,77 @@ export function ConnexionForm({
             {sending ? t.auth.sending : t.auth.sendCode}
           </button>
         </form>
-      ) : null}
-
-      <div className="flex flex-col gap-3.5 rounded-[18px] border border-line bg-surface p-5">
-        {!sent ? (
-          <>
-            <span className="text-sm font-semibold text-text-2">{t.auth.nextStep}</span>
-            <div className="grid grid-cols-6 gap-2" aria-hidden="true">
-              {Array.from({ length: 6 }, (_, i) => (
-                <span key={i} className="h-12 rounded-xl border-[1.5px] border-line-strong bg-bg" />
-              ))}
-            </div>
-          </>
-        ) : (
-          <form ref={codeForm} action={verifyAction} className="flex flex-col gap-4">
+      ) : (
+        <form
+          action={verifyAction}
+          className="flex flex-col gap-4 rounded-[18px] border border-line bg-surface p-5"
+        >
+          {intent}
+          <input type="hidden" name="email" value={sent.email} />
+          <div className="flex flex-col gap-1.5">
             <p className="m-0 text-sm text-text-2">
-              {t.auth.codeSentTo} <strong className="text-text">{formatPhone(sent.phone)}</strong>
+              {t.auth.codeSentTo} <strong className="break-all text-text">{sent.email}</strong>
             </p>
-            <input type="hidden" name="phone" value={sent.phone} />
-            {next ? <input type="hidden" name="next" value={next} /> : null}
-            {role ? <input type="hidden" name="role" value={role} /> : null}
-            <OtpInput
-              name="code"
-              label={t.auth.codeLabel}
-              invalid={verifyState.status === "error"}
-              describedBy={verifyState.status === "error" ? "verify-error" : undefined}
-              onComplete={() => codeForm.current?.requestSubmit()}
-            />
-            {verifyState.status === "error" ? (
-              <p id="verify-error" role="alert" className="m-0 text-sm font-medium text-danger">
-                {verifyState.message}
-              </p>
-            ) : null}
-            <button type="submit" disabled={verifying} className={buttonClass("primary", "lg", "w-full")}>
-              {verifying ? t.auth.verifying : t.auth.verify}
+            <p className="m-0 text-[13px] text-muted">{t.auth.codeHelp}</p>
+          </div>
+          <label htmlFor="code" className="text-sm font-semibold">
+            {t.auth.codeLabel}
+          </label>
+          <input
+            id="code"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9 ]*"
+            maxLength={12}
+            required
+            autoFocus
+            aria-invalid={verifyState.status === "error" || undefined}
+            aria-describedby={verifyState.status === "error" ? "verify-error" : undefined}
+            className="field text-center text-2xl font-bold tracking-[0.4em]"
+          />
+          {verifyState.status === "error" ? (
+            <p id="verify-error" role="alert" className="m-0 text-sm font-medium text-danger">
+              {verifyState.message}
+            </p>
+          ) : null}
+          <button type="submit" disabled={verifying} className={buttonClass("primary", "lg", "w-full")}>
+            {verifying ? t.auth.verifying : t.auth.verify}
+          </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="min-h-11 font-semibold text-green-dark underline-offset-4 hover:underline"
+            >
+              {t.auth.changeEmail}
             </button>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            {remaining > 0 ? (
+              <span className="text-muted" aria-live="polite">
+                {t.auth.resendIn} {remaining} {t.auth.seconds}
+              </span>
+            ) : (
               <button
                 type="button"
-                onClick={() => setEditing(true)}
+                disabled={sending}
                 className="min-h-11 font-semibold text-green-dark underline-offset-4 hover:underline"
+                onClick={() => {
+                  const data = new FormData();
+                  data.set("email", sent.email);
+                  if (next) data.set("next", next);
+                  if (role) data.set("role", role);
+                  sendAction(data);
+                }}
               >
-                {t.auth.changeNumber}
+                {t.auth.resend}
               </button>
-              <ResendButton remaining={remaining} phone={sent.phone} action={sendAction} pending={sending} />
-            </div>
-          </form>
-        )}
-      </div>
+            )}
+          </div>
+        </form>
+      )}
 
       <div className="flex flex-col gap-3.5 text-[13px] leading-normal text-muted">
-        <Notice tone="money">{t.auth.payoutNotice}</Notice>
+        <Notice tone="money">{t.auth.phoneNotice}</Notice>
         <p className="m-0">
           {t.auth.legalBefore}
           <Link href="/charte">{t.auth.legalCharter}</Link>
@@ -123,45 +164,38 @@ export function ConnexionForm({
   );
 }
 
-function ResendButton({
-  remaining,
-  phone,
-  action,
-  pending,
-}: {
-  remaining: number;
-  phone: string;
-  action: (data: FormData) => void;
-  pending: boolean;
-}) {
-  if (remaining > 0) {
-    return (
-      <span className="text-muted" aria-live="polite">
-        {t.auth.resendIn} {remaining} {t.auth.seconds}
-      </span>
-    );
-  }
+function GoogleButton() {
+  const { pending } = useFormStatus();
   return (
-    <button
-      type="button"
-      disabled={pending}
-      className="min-h-11 font-semibold text-green-dark underline-offset-4 hover:underline"
-      onClick={() => {
-        // Renvoi : on repasse le numéro complet (pays déduit de l'indicatif).
-        const data = new FormData();
-        const match = phone.match(/^\+(\d{3})(\d+)$/);
-        data.set("country", countryFromDial(match?.[1] ?? ""));
-        data.set("phone", phone);
-        action(data);
-      }}
-    >
-      {t.auth.resend}
+    <button type="submit" disabled={pending} className={buttonClass("outline", "lg", "w-full gap-3")}>
+      <GoogleMark />
+      {pending ? t.auth.googleRedirecting : t.auth.google}
     </button>
   );
 }
 
-function countryFromDial(dial: string): string {
-  return COUNTRIES.find((c) => c.dial === dial)?.code ?? DEFAULT_COUNTRY;
+/** Logo « G » de Google (requis par les règles de marque des boutons de connexion Google). */
+function GoogleMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+      <path
+        fill="#FFC107"
+        d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"
+      />
+      <path
+        fill="#FF3D00"
+        d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
+      />
+      <path
+        fill="#4CAF50"
+        d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"
+      />
+      <path
+        fill="#1976D2"
+        d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"
+      />
+    </svg>
+  );
 }
 
 function useCountdown(since: number | undefined): number {

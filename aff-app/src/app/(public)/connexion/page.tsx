@@ -36,8 +36,16 @@ async function ConnexionGate({ searchParams }: { searchParams: PageProps<"/conne
   if (profile && profile.status === "ACTIVE") {
     redirect(isProfileComplete(profile) ? (next ?? homeForRoles(profile.roles)) : "/bienvenue");
   }
-  return <ConnexionForm next={next} role={role} suspended={one(params.erreur) === "suspendu"} />;
+  return <ConnexionForm next={next} role={role} error={ERRORS[one(params.erreur) ?? ""]} />;
 }
+
+/** Erreurs transmises par l'adresse (?erreur=…) : retour Google, lien email, compte suspendu. */
+const ERRORS: Record<string, string> = {
+  suspendu: t.auth.suspended,
+  google: t.auth.errors.googleFailed,
+  lien: t.auth.errors.linkExpired,
+  trop: t.auth.errors.tooMany,
+};
 
 function FormSkeleton() {
   return (
