@@ -55,6 +55,13 @@ En fin de phase : `lint`, `typecheck`, `test` doivent passer, puis commit `feat:
 - Profil incomplet ⇒ `/bienvenue` (rôles boutique/affilié, nom, numéro WhatsApp, ville, date de naissance pour les affiliés, charte). `completeProfile` crée les comptes du grand livre et le code promo.
 - Espaces : `(affiliate)/affilie`, `(shop)/boutique`, `(admin)/admin`, gabarit commun `src/components/nav/AreaShell.tsx` (contenu rendu sous `<Suspense>` après `requireRole`).
 
+## Espace affilié (phase 4)
+
+- Catalogue `/affilie/catalogue` (recherche, catégories, tri « meilleure commission ») : `shareableProductWhere` dans `src/server/affiliate/queries.ts` — produit visible + dans le programme, boutique active (pas la sienne) **avec solde disponible > 0**, programme actif, affilié non exclu.
+- Rejoindre (`joinProgramAction`) : programme ouvert ⇒ `ACCEPTED` + lien créé ; sur approbation ⇒ `PENDING`. Une adhésion existante n'est jamais modifiée par l'affilié.
+- Kit `/affilie/catalogue/[productId]` : lien court créé au besoin (`ensureAffiliateLink`, idempotent), code promo, texte (`shareMessage`), photos (partage natif), visuel 9:16 dessiné en canvas, bouton `wa.me`.
+- Règles pures testées : `src/lib/affiliate.ts`. Libellés de statut : `t.status`, pastilles `src/components/ui/StatusBadge.tsx`.
+
 ## Variables d'environnement
 
 Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`, **jamais exposées au navigateur** (pas de `NEXT_PUBLIC_` pour Supabase : le navigateur n'appelle jamais l'API Supabase ; seule exception, la redirection de connexion Google passe par le domaine Supabase). L'app refuse de démarrer si une variable obligatoire manque (`src/instrumentation.ts`) ; `SKIP_ENV_VALIDATION=1` uniquement pour lint/CI. SasPay hors production = **sandbox obligatoire** (vérifié au démarrage).

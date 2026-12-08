@@ -6,7 +6,7 @@ export default function AffiliateLayout({ children }: LayoutProps<"/affilie">) {
     <AreaShell
       role="AFFILIATE"
       root="/affilie"
-      nav={t.areas.affiliateNav}
+      nav={t.areas.affiliateSideNav}
       bottomNav={t.areas.affiliateNav}
       accountHref="/affilie/profil"
     >
