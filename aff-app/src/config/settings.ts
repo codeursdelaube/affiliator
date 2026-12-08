@@ -19,10 +19,11 @@ export type SettingKey = keyof typeof DEFAULT_SETTINGS;
 export const APP_NAME = "Affiliator";
 
 /**
- * Domaine public de l'application, affiché devant les liens courts : affiliator-tg.com/p/k7Qx2mWa.
- * En production, NEXT_PUBLIC_APP_URL doit valoir https://affiliator-tg.com.
+ * Domaine public de l'application, affiché devant les liens courts : affiliator-tg.vercel.app/p/k7Qx2mWa.
+ * Doit correspondre à NEXT_PUBLIC_APP_URL en production (https://affiliator-tg.vercel.app).
+ * TODO : passer à affiliator-tg.com quand le domaine sera acheté et branché sur Vercel.
  */
-export const APP_DOMAIN = "affiliator-tg.com";
+export const APP_DOMAIN = "affiliator-tg.vercel.app";
 
 /** Durée de vie du cookie d'attribution `aff` (jours). */
 export const ATTRIBUTION_COOKIE_DAYS = 30;

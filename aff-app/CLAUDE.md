@@ -12,7 +12,7 @@ Interface en **français**, mobile d'abord (360 px), PWA. Cahier des charges com
 - Vert foncé `#075E54` = action principale ; vert WhatsApp `#25D366` = ce qui ouvre WhatsApp (jamais en texte, jamais de texte blanc dessus) ; **jaune foncé `#C8960C` = uniquement l'argent de l'affilié** ; rouge = erreurs/annulation/litige.
 - Pas de dégradés, pas d'ombres, pas d'emoji. Tokens Tailwind : `bg`, `surface`, `line`, `line-strong`, `text`, `text-2`, `muted`, `wa*`, `green-*`, `gold*`, `danger*` (voir `globals.css`).
 - Composants dans `src/components/ui/` (`Button`/`ButtonLink` : primary, whatsapp, money, ink, outline, ghost, danger-outline).
-- Tutoiement côté affilié et client. Domaine public affiché : `APP_DOMAIN` = `affiliator-tg.com` (`src/config/settings.ts`).
+- Tutoiement côté affilié et client. Domaine public affiché : `APP_DOMAIN` = `affiliator-tg.vercel.app` (provisoire, avant `affiliator-tg.com`) (`src/config/settings.ts`).
 
 ## Stack
 
