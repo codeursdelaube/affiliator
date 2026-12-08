@@ -5,9 +5,11 @@
 }
 
 /*
- * Thème clair Affiliator — vert WhatsApp + jaune foncé, fond clair.
- * Le vert vif (#25D366) sert aux décors ; le vert profond (primary) porte le texte blanc
- * avec un contraste conforme WCAG AA.
+ * Thème Affiliator — tokens de DESIGN.md (section 2).
+ * Vert foncé = action principale · Vert WhatsApp = tout ce qui ouvre WhatsApp ·
+ * Jaune foncé = argent de l'affilié uniquement · Rouge = erreurs, annulation, litige.
+ * Interdits : texte blanc sur #25D366 ou #C8960C ; vert WhatsApp comme couleur de texte.
+ * Pas de thème sombre au MVP.
  */
 @plugin "daisyui/theme" {
   name: "affiliator";
@@ -16,70 +18,31 @@
   color-scheme: light;
 
   --color-base-100: #ffffff;
-  --color-base-200: #f5f7f6;
-  --color-base-300: #e7ecea;
-  --color-base-content: #13201a;
+  --color-base-200: #f7f8f5;
+  --color-base-300: #e3e8e2;
+  --color-base-content: #0f1f17;
 
-  --color-primary: #0a7f4f;
+  --color-primary: #075e54; /* vert foncé */
   --color-primary-content: #ffffff;
-  --color-secondary: #c98a00;
-  --color-secondary-content: #1d1400;
-  --color-accent: #25d366;
-  --color-accent-content: #05301a;
-  --color-neutral: #1f2d27;
-  --color-neutral-content: #f3f7f5;
+  --color-secondary: #25d366; /* vert WhatsApp */
+  --color-secondary-content: #0b2e1f;
+  --color-accent: #c8960c; /* jaune foncé */
+  --color-accent-content: #1f1600;
+  --color-neutral: #0b2e1f;
+  --color-neutral-content: #ffffff;
 
-  --color-info: #2563eb;
+  --color-info: #0e6e9e;
   --color-info-content: #ffffff;
-  --color-success: #128c4a;
+  --color-success: #075e54;
   --color-success-content: #ffffff;
-  --color-warning: #d99a00;
-  --color-warning-content: #1d1400;
-  --color-error: #d93636;
+  --color-warning: #c8960c;
+  --color-warning-content: #1f1600;
+  --color-error: #b42318;
   --color-error-content: #ffffff;
 
-  --radius-selector: 1rem;
-  --radius-field: 0.75rem;
-  --radius-box: 1.25rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 1px;
-  --depth: 0;
-  --noise: 0;
-}
-
-@plugin "daisyui/theme" {
-  name: "affiliator-dark";
-  default: false;
-  prefersdark: true;
-  color-scheme: dark;
-
-  --color-base-100: #111a16;
-  --color-base-200: #0c1310;
-  --color-base-300: #1d2a24;
-  --color-base-content: #e6efe9;
-
-  --color-primary: #25d366;
-  --color-primary-content: #04210f;
-  --color-secondary: #e0a412;
-  --color-secondary-content: #1d1400;
-  --color-accent: #4be08a;
-  --color-accent-content: #04210f;
-  --color-neutral: #24332c;
-  --color-neutral-content: #e6efe9;
-
-  --color-info: #60a5fa;
-  --color-info-content: #071a33;
-  --color-success: #34d27a;
-  --color-success-content: #04210f;
-  --color-warning: #f0b429;
-  --color-warning-content: #1d1400;
-  --color-error: #f87171;
-  --color-error-content: #2b0505;
-
-  --radius-selector: 1rem;
-  --radius-field: 0.75rem;
-  --radius-box: 1.25rem;
+  --radius-selector: 999px; /* pastilles, badges */
+  --radius-field: 0.875rem; /* champs et boutons : 14px */
+  --radius-box: 1.25rem; /* cartes : 20px */
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -88,18 +51,47 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
 
-  /* Fonds pastel des cartes (style vitrine) */
-  --color-mint: #e8f8ef;
-  --color-mint-strong: #d3f3e1;
-  --color-sand: #fdf4dc;
-  --color-sand-strong: #f9e7b5;
-  --color-sky: #eaf1fb;
-  --color-blush: #fbefe9;
-  --color-whatsapp: #25d366;
-  --color-whatsapp-dark: #075e54;
+@theme {
+  --color-bg: #f7f8f5;
+  --color-surface: #ffffff;
+  --color-line: #e3e8e2; /* bordures des cartes */
+  --color-line-strong: #cfd8d1; /* champs, boutons secondaires */
+  --color-divider: #eef1ed;
+  --color-text: #0f1f17;
+  --color-text-2: #3e4f45;
+  --color-muted: #55635a;
+  --color-nav: #33453b;
+
+  --color-wa: #25d366;
+  --color-wa-soft: #e3f8ea;
+  --color-wa-tint: #f2fbf5;
+  --color-wa-line: #cdefd8;
+  --color-wa-check: #128c7e;
+  --color-green-dark: #075e54;
+  --color-green-darker: #043f38;
+  --color-green-ink: #0b2e1f;
+  --color-green-pale: #d5ede7; /* texte secondaire sur vert foncé */
+
+  --color-gold: #c8960c;
+  --color-gold-light: #f2ce5c;
+  --color-gold-soft: #fbf1d3;
+  --color-gold-tint: #fdf7e6;
+  --color-gold-border: #e8c866;
+  --color-gold-line: #f0dc9e;
+  --color-gold-text: #8a6500;
+  --color-gold-ink: #5c4300;
+  --color-gold-deep: #1f1600;
+
+  --color-danger: #9f1d14;
+  --color-danger-soft: #fde7e4;
+
+  --color-photo: #dde7df; /* fond « Photo du produit » */
+  --color-wa-chat: #ece5dd; /* fond conversation WhatsApp */
+  --color-wa-bubble: #dcf8c6; /* bulle envoyée */
 }
 
 @layer base {
@@ -107,7 +99,22 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-base-200 font-sans text-base-content antialiased;
+    @apply bg-bg font-sans text-text antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-green-dark);
+    outline-offset: 2px;
+  }
+  /* Champs ≥ 16px : évite le zoom automatique sur iPhone */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
   }
 }
 

@@ -1,6 +1,5 @@
 /**
  * Données de démonstration : utilisées par le seed (prisma/seed.ts)
- * et par la vitrine statique de la page d'accueil tant que la base n'est pas branchée.
  * Numéros fictifs (+225 07 00 00 00 xx). Images libres de droits (Unsplash), sans marque visible.
  */
 import type { CategorySlug } from "@/config/settings";
@@ -148,12 +147,3 @@ export const DEMO_AFFILIATES = [
 ] as const;
 
 export const DEMO_ADMIN = { phone: "+2250700000001", fullName: "Admin Affiliator" } as const;
-
-/** Commission affichée à l'affilié pour un produit (estimation, quantité 1). */
-export function demoCommissionFor(product: DemoProduct): number {
-  const shop = DEMO_SHOPS.find((s) => s.slug === product.shopSlug);
-  if (!shop) return 0;
-  return shop.program.type === "PERCENT"
-    ? Math.floor((product.price * shop.program.value) / 100)
-    : shop.program.value;
-}

@@ -18,6 +18,12 @@ export type SettingKey = keyof typeof DEFAULT_SETTINGS;
 
 export const APP_NAME = "Affiliator";
 
+/**
+ * Domaine public de l'application, affiché devant les liens courts : affiliator-tg.com/p/k7Qx2mWa.
+ * En production, NEXT_PUBLIC_APP_URL doit valoir https://affiliator-tg.com.
+ */
+export const APP_DOMAIN = "affiliator-tg.com";
+
 /** Durée de vie du cookie d'attribution `aff` (jours). */
 export const ATTRIBUTION_COOKIE_DAYS = 30;
 /** Fenêtre de déduplication des clics (heures). */

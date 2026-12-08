@@ -6,9 +6,17 @@ Des **boutiques** publient des produits et un programme d'affiliation ; des **af
 
 Interface en **français**, mobile d'abord (360 px), PWA. Cahier des charges complet : `PROMPT_CLAUDE_CODE.md` (fourni par le porteur du projet, hors dépôt). Avancement par phases (1 → 9), un commit par phase.
 
+## Design
+
+**`DESIGN.md` fait foi pour l'apparence** (tokens, typo, composants, pages). Maquettes : canevas https://claude.ai/artifact/51M6SCsoSmwNdhzfPMYKre — reproduire fidèlement les écrans marqués ✅.
+- Vert foncé `#075E54` = action principale ; vert WhatsApp `#25D366` = ce qui ouvre WhatsApp (jamais en texte, jamais de texte blanc dessus) ; **jaune foncé `#C8960C` = uniquement l'argent de l'affilié** ; rouge = erreurs/annulation/litige.
+- Pas de dégradés, pas d'ombres, pas d'emoji. Tokens Tailwind : `bg`, `surface`, `line`, `line-strong`, `text`, `text-2`, `muted`, `wa*`, `green-*`, `gold*`, `danger*` (voir `globals.css`).
+- Composants dans `src/components/ui/` (`Button`/`ButtonLink` : primary, whatsapp, money, ink, outline, ghost, danger-outline).
+- Tutoiement côté affilié et client. Domaine public affiché : `APP_DOMAIN` = `affiliator-tg.com` (`src/config/settings.ts`).
+
 ## Stack
 
-Next.js 16 (App Router, `cacheComponents` activé, `proxy.ts` remplace `middleware.ts`) · TypeScript strict · Tailwind 4 + daisyUI 5 (thèmes `affiliator` / `affiliator-dark` dans `src/app/globals.css`) · lucide-react (taille 20, trait 1.75) · motion (`motion/react`, sobre, respecte reduced-motion) · Supabase (Postgres, Auth téléphone + OTP, Storage) · Prisma 7 (`prisma.config.ts`, client généré dans `src/generated/prisma`, adaptateur `@prisma/adapter-pg`) · zod 4 · react-hook-form · nanoid · date-fns (fr) · Vitest · Playwright.
+Next.js 16 (App Router, `cacheComponents` activé, `proxy.ts` remplace `middleware.ts`) · TypeScript strict · Tailwind 4 + daisyUI 5 (thème clair `affiliator` dans `src/app/globals.css`, pas de thème sombre au MVP) · Bricolage Grotesque (titres) + Inter (texte) via `next/font` · lucide-react · motion (`motion/react`, respecte reduced-motion) · Supabase (Postgres, Auth téléphone + OTP, Storage) · Prisma 7 (`prisma.config.ts`, client généré dans `src/generated/prisma`, adaptateur `@prisma/adapter-pg`) · zod 4 · react-hook-form · nanoid · date-fns (fr) · Vitest · Playwright.
 
 Avec `cacheComponents`, toute lecture de cookies/session/base doit être sous `<Suspense>` ou dans un composant `use cache` : lire `node_modules/next/dist/docs/` en cas de doute.
 
