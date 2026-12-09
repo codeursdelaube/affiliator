@@ -1,20 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ActivityChart } from "@/components/admin/ActivityChart";
+import { FilterPills } from "@/components/ui/FilterPills";
 import { StatCard } from "@/components/ui/StatCard";
+import { ACTIVITY_PERIODS, parseActivityPeriod, ratePercent } from "@/lib/activity-stats";
 import { formatDateTime, formatFcfa } from "@/lib/format";
 import { t } from "@/lib/i18n/fr";
 import { maskPhone } from "@/lib/phone";
 import { requireRole } from "@/server/auth";
+import { getActivity } from "@/server/admin/activity";
 import { getAuditLog, getFraudSignals, getOverview, type FraudSignal } from "@/server/admin/queries";
 
 export const metadata: Metadata = { title: "Administration" };
 
 const o = t.admin.overview;
+const ac = t.admin.activity;
 
-/** Vue d'ensemble : chiffres clés, à traiter, signaux anti-fraude, dernières actions. */
-export default async function AdminHomePage() {
+/** Vue d'ensemble : chiffres clés, activité (graphiques), à traiter, signaux anti-fraude, dernières actions. */
+export default async function AdminHomePage({ searchParams }: PageProps<"/admin">) {
   await requireRole("ADMIN");
-  const [stats, signals, audit] = await Promise.all([getOverview(), getFraudSignals(), getAuditLog(6)]);
+  const days = parseActivityPeriod((await searchParams).periode);
+  const [stats, signals, audit, activity] = await Promise.all([
+    getOverview(),
+    getFraudSignals(),
+    getAuditLog(6),
+    getActivity(days),
+  ]);
+  const conversion = ratePercent(activity.orders.total, activity.clicks.total);
+  const validationRate = ratePercent(activity.validated.total, activity.orders.total);
+  const perSale = activity.validated.total ? Math.round(activity.revenue.total / activity.validated.total) : null;
+  const pct = (v: number | null) => (v === null ? ac.none : `${v.toLocaleString("fr-FR")} %`);
   const todo = [
     stats.openDisputes ? { href: "/admin/litiges", label: o.todoDisputes(stats.openDisputes) } : null,
     stats.openReports ? { href: "/admin/moderation", label: o.todoReports(stats.openReports) } : null,
@@ -45,6 +60,72 @@ export default async function AdminHomePage() {
           caption={o.commissionsCaption(formatFcfa(stats.validated.platform))}
         />
       </div>
+
+      <section aria-labelledby="activity-title" className="flex flex-col gap-3.5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 id="activity-title" className="m-0 text-[19px] font-extrabold">
+              {ac.title}
+            </h2>
+            <p className="m-0 text-sm text-text-2">{ac.intro(days)}</p>
+          </div>
+          <FilterPills
+            label={ac.periodLabel}
+            items={ACTIVITY_PERIODS.map((p) => ({
+              href: p === 30 ? "/admin" : `/admin?periode=${p}`,
+              label: ac.periods[p],
+              active: p === days,
+            }))}
+          />
+        </div>
+
+        <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(190px,1fr))]">
+          <StatCard
+            label={ac.conversion}
+            value={pct(conversion)}
+            caption={ac.conversionCaption(activity.orders.total, activity.clicks.total)}
+          />
+          <StatCard label={ac.validationRate} value={pct(validationRate)} caption={ac.validationCaption} />
+          <StatCard
+            label={ac.perSale}
+            value={perSale === null ? ac.none : formatFcfa(perSale)}
+            caption={ac.perSaleCaption}
+          />
+        </div>
+
+        <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))]">
+          <ActivityChart
+            title={ac.clicks}
+            {...activity.clicks}
+            days={days}
+            unit={ac.clicksUnit}
+            caption={ac.clicksCaption}
+          />
+          <ActivityChart
+            title={ac.signups}
+            {...activity.signups}
+            days={days}
+            unit={ac.signupsUnit}
+            caption={ac.signupsCaption(activity.signups.shops, activity.signups.affiliates)}
+          />
+          <ActivityChart title={ac.orders} {...activity.orders} days={days} unit={ac.ordersUnit} />
+          <ActivityChart
+            title={ac.validated}
+            {...activity.validated}
+            days={days}
+            unit={ac.validatedUnit}
+            caption={ac.validatedCaption}
+          />
+          <ActivityChart
+            title={ac.revenue}
+            {...activity.revenue}
+            days={days}
+            format={formatFcfa}
+            unit={(n) => ac.revenueUnit(formatFcfa(n))}
+          />
+        </div>
+        <p className="m-0 text-xs text-muted">{ac.trafficNote}</p>
+      </section>
 
       <section aria-labelledby="todo-title" className="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-5">
         <h2 id="todo-title" className="m-0 text-[19px] font-extrabold">
