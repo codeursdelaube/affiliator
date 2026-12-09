@@ -165,8 +165,8 @@ Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHA
 - En-tête `Idempotency-Key` sur paiements, versements, relances.
 - Webhook `/api/webhooks/saspay` : corps brut → signature HMAC → horodatage < 5 min → stockage `WebhookEvent` AVANT traitement → ignorer si déjà traité → traitement en transaction → 200 (500 en cas d'erreur pour relance).
 - **Jamais de crédit au retour navigateur** : la page de retour affiche « paiement en cours de vérification ».
-- Versements : IP de sortie fixe en liste blanche SasPay. Frais SasPay : paramètre, pas de % en dur.
+- Versements : IP de sortie fixe en liste blanche SasPay : `/payouts/` passent par le proxy Fixie (`SASPAY_PROXY_URL` ou `FIXIE_URL`, `ProxyAgent` d'undici) ; le reste de l'API SasPay sort en direct. Frais SasPay : paramètre, pas de % en dur.
 
 ## Points ouverts (TODO, ne pas inventer)
 
-Pays de lancement et devise (XOF/XAF) · clés SasPay · activation des payouts SasPay · frais SasPay et qui les paie · fournisseur SMS (vérification du numéro avant retrait) · SMTP de production pour les emails de connexion · hébergeur avec IP de sortie fixe.
+Pays de lancement et devise (XOF/XAF) · clés SasPay · activation des payouts SasPay · frais SasPay et qui les paie · fournisseur SMS (vérification du numéro avant retrait) · SMTP de production pour les emails de connexion · (IP fixe : proxy Fixie, IP à déclarer chez SasPay).

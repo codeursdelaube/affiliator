@@ -25,6 +25,10 @@ const serverSchema = z.object({
   SASPAY_API_BASE_URL: z.url().default("https://sandbox-api.saspay.me"),
   SASPAY_SECRET_KEY: z.string().min(1).optional(),
   SASPAY_WEBHOOK_SECRET: z.string().min(1).optional(),
+  // Proxy HTTP à IP fixe pour les versements (IP en liste blanche chez SasPay) :
+  // FIXIE_URL est posé par l'intégration Vercel de Fixie ; SASPAY_PROXY_URL, s'il existe, a priorité.
+  SASPAY_PROXY_URL: z.url().optional(),
+  FIXIE_URL: z.url().optional(),
 
   // SMS de vérification du numéro de retrait (Brevo). Sans clé : code affiché dans les logs en dev,
   // vérification impossible en production.

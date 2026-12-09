@@ -1,4 +1,5 @@
 import "server-only";
+import { ProxyAgent, fetch as proxiedFetch } from "undici";
 import { env } from "@/lib/env";
 import { toSaspayAmount } from "@/lib/saspay-rules";
 
@@ -12,6 +13,8 @@ import { toSaspayAmount } from "@/lib/saspay-rules";
  * - Montants : chaînes décimales (« 5000.00 »).
  * - `Idempotency-Key` pris en charge sur /payments/softpay/, /payouts/initialize/ et /payments/{id}/retry/
  *   (PAS sur /checkout-sessions/).
+ * - Versements : SasPay n'accepte que des IP en liste blanche. Vercel n'a pas d'IP de sortie fixe :
+ *   les appels /payouts/ passent par un proxy à IP fixe (Fixie) si SASPAY_PROXY_URL ou FIXIE_URL est défini.
  */
 
 export class SaspayError extends Error {
@@ -41,11 +44,22 @@ function baseUrl(): string {
 
 const TIMEOUT_MS = 20_000;
 
+let proxyAgent: { url: string; agent: ProxyAgent } | null = null;
+
+/** Agent du proxy à IP fixe (réutilisé entre requêtes), ou null s'il n'est pas configuré. */
+function fixedIpAgent(): ProxyAgent | null {
+  const url = env().SASPAY_PROXY_URL ?? env().FIXIE_URL;
+  if (!url) return null;
+  if (proxyAgent?.url !== url) proxyAgent = { url, agent: new ProxyAgent(url) };
+  return proxyAgent.agent;
+}
+
 async function request<T>(
   method: "GET" | "POST",
   path: string,
   body?: unknown,
   idempotencyKey?: string,
+  options: { fixedIp?: boolean } = {},
 ): Promise<T> {
   const key = env().SASPAY_SECRET_KEY;
   if (!key) throw new SaspayError(0, "not_configured", "Clé SasPay absente (SASPAY_SECRET_KEY)");
@@ -53,15 +67,19 @@ async function request<T>(
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
 
-  let response: Response;
+  const init = {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  };
+  const agent = options.fixedIp ? fixedIpAgent() : null;
+
+  let response: Pick<Response, "ok" | "status" | "statusText" | "json">;
   try {
-    response = await fetch(`${baseUrl()}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      cache: "no-store",
-    });
+    response = agent
+      ? await proxiedFetch(`${baseUrl()}${path}`, { ...init, dispatcher: agent })
+      : await fetch(`${baseUrl()}${path}`, { ...init, cache: "no-store" });
   } catch (error) {
     throw new SaspayError(0, "network", error instanceof Error ? error.message : "Erreur réseau");
   }
@@ -186,9 +204,12 @@ export function initializePayout(
       fee_charge_mode: input.feeChargeMode,
     },
     idempotencyKey,
+    { fixedIp: true },
   );
 }
 
 export function verifyPayout(transactionId: string): Promise<SaspayTransaction> {
-  return request<SaspayTransaction>("GET", `/payouts/${encodeURIComponent(transactionId)}/verify/`);
+  return request<SaspayTransaction>("GET", `/payouts/${encodeURIComponent(transactionId)}/verify/`, undefined, undefined, {
+    fixedIp: true,
+  });
 }
