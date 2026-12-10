@@ -26,6 +26,13 @@ export const fr = {
     sending: "Envoi…",
     codeSentTo: "Code envoyé à",
     codeHelp: "Ouvre l'email : entre le code reçu ici, ou touche simplement le lien qu'il contient.",
+    codeMissing:
+      "Rien reçu après une minute ? Regarde dans les spams (« Courrier indésirable » sur iPhone, « Promotions » sur Gmail), vérifie l'adresse, ou utilise « Continuer avec Google ».",
+    inApp: (app: string, ios: boolean) =>
+      `Tu es dans le navigateur ${app ? `de ${app}` : "d'une application"} : Google y bloque souvent la connexion. Ouvre cette page dans ${
+        ios ? "Safari" : "Chrome"
+      } (menu ⋯ puis « Ouvrir dans le navigateur »), ou copie le lien et colle-le dans ${ios ? "Safari" : "Chrome"}.`,
+    copyLink: "Copier le lien",
     codeLabel: "Code reçu par email",
     verify: "Valider",
     verifying: "Vérification…",

@@ -29,7 +29,7 @@ L'application **refuse de démarrer** si une variable obligatoire manque ou si S
 - **Connexion** : par **Google** ou par **code email** (pas de SMS). Le numéro WhatsApp est demandé ensuite sur `/bienvenue`.
   1. *Authentication › URL Configuration* : **Site URL** = l'URL de l'app (`http://localhost:3000` en local), et dans **Redirect URLs** ajouter `http://localhost:3000/auth/callback**` (et l'équivalent du domaine de production).
   2. *Authentication › Sign In / Providers › Google* : activer, coller le **Client ID** et le **Client Secret** créés dans Google Cloud Console (*APIs & Services › Credentials › OAuth client ID*, type « Web application »), avec comme **Authorized redirect URI** l'adresse de rappel affichée par Supabase (`https://<projet>.supabase.co/auth/v1/callback`).
-  3. *Authentication › Emails › Templates › Magic Link* : remplacer le contenu pour envoyer le code **et** un lien qui marche sur n'importe quel appareil :
+  3. *Authentication › Emails › Templates* : dans **Magic Link** (comptes existants) **et Confirm signup** (premier envoi à une nouvelle adresse), remplacer le contenu pour envoyer le code **et** un lien qui marche sur n'importe quel appareil. Sans le modèle « Confirm signup », un nouvel utilisateur reçoit un email sans code :
      ```html
      <h2>Ton code de connexion</h2>
      <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>

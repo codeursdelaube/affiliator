@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { Notice } from "@/components/ui/Notice";
+import { detectInAppBrowser, type InAppBrowser } from "@/lib/in-app-browser";
 import { buttonClass } from "@/components/ui/Button";
 import { t } from "@/lib/i18n/fr";
 import {
@@ -27,6 +29,7 @@ export function ConnexionForm({ next, role, error }: { next?: string; role?: str
   const [editing, setEditing] = useState(false);
   const sent = sendState.status === "sent" && !editing ? sendState : null;
   const remaining = useCountdown(sent?.sentAt);
+  const inApp = useInAppBrowser();
 
   const intent = (
     <>
@@ -40,6 +43,15 @@ export function ConnexionForm({ next, role, error }: { next?: string; role?: str
       {error ? (
         <Notice tone="danger" role="alert">
           {error}
+        </Notice>
+      ) : null}
+
+      {inApp ? (
+        <Notice tone="info" role="status">
+          <span className="flex flex-col gap-2.5">
+            {t.auth.inApp(inApp.app, inApp.ios)}
+            <CopyButton value={inApp.url} label={t.auth.copyLink} variant="outline" className="self-start" />
+          </span>
         </Notice>
       ) : null}
 
@@ -94,6 +106,7 @@ export function ConnexionForm({ next, role, error }: { next?: string; role?: str
               {t.auth.codeSentTo} <strong className="break-all text-text">{sent.email}</strong>
             </p>
             <p className="m-0 text-[13px] text-muted">{t.auth.codeHelp}</p>
+            <p className="m-0 text-[13px] text-muted">{t.auth.codeMissing}</p>
           </div>
           <label htmlFor="code" className="text-sm font-semibold">
             {t.auth.codeLabel}
@@ -196,6 +209,17 @@ function GoogleMark() {
       />
     </svg>
   );
+}
+
+/** Navigateur intégré (WhatsApp, Instagram…) détecté après le montage : le rendu serveur reste neutre. */
+function useInAppBrowser(): (InAppBrowser & { url: string }) | null {
+  const [state, setState] = useState<(InAppBrowser & { url: string }) | null>(null);
+  useEffect(() => {
+    const found = detectInAppBrowser(navigator.userAgent);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture unique du navigateur après hydratation
+    if (found) setState({ ...found, url: window.location.href });
+  }, []);
+  return state;
 }
 
 function useCountdown(since: number | undefined): number {
