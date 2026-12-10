@@ -53,7 +53,7 @@ export function isNetworkOf(country: string, code: string): boolean {
 }
 
 /** Montants rapides proposés pour une recharge boutique. */
-export const TOPUP_PRESETS = [5000, 10000, 25000, 50000] as const;
+export const TOPUP_PRESETS = [2500, 5000, 10000, 25000, 50000] as const;
 /** Plafond d'une recharge (garde-fou de saisie, pas une limite SasPay documentée). */
 export const MAX_TOPUP = 5_000_000;
 /** Durée de validité d'un code SMS (minutes) et nombre d'essais. */

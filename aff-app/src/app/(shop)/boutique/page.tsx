@@ -170,7 +170,7 @@ export default async function ShopDashboardPage() {
         <h2 id="traffic-title" className="m-0 text-[19px] font-extrabold">
           {d.trafficTitle}
         </h2>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <DailyBarChart title={d.chartClicks} unit={d.clicksUnit} data={traffic.clicks} />
           <DailyBarChart title={d.chartOrders} unit={d.ordersUnit} data={traffic.orders} />
         </div>

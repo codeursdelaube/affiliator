@@ -50,13 +50,13 @@ export default async function ShopOrderPage({ params }: PageProps<"/boutique/com
         <span className="text-sm text-muted">{formatDateTime(order.createdAt)}</span>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="flex flex-col gap-4">
           <section aria-labelledby="customer-title" className="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-5">
             <h2 id="customer-title" className="m-0 text-[17px] font-extrabold">
               {o.customer}
             </h2>
-            <dl className="m-0 grid gap-x-4 gap-y-2 text-[15px] sm:grid-cols-[auto_1fr]">
+            <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-2 text-[15px] sm:grid-cols-[auto_1fr]">
               <dt className="text-muted">{o.customer}</dt>
               <dd className="m-0 font-semibold">{order.customerName}</dd>
               <dt className="text-muted">{o.phone}</dt>

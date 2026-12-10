@@ -33,7 +33,7 @@ export function HowItWorks() {
           <Kicker>{t.home.howKicker}</Kicker>
           <SectionTitle id="comment-title">{t.home.howTitle}</SectionTitle>
         </div>
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <StepsCard
             title={t.home.howShopTitle}
             steps={t.home.howShop}
@@ -110,7 +110,7 @@ export function Trust() {
         <Kicker>{t.home.trustKicker}</Kicker>
         <SectionTitle id="confiance-title">{t.home.trustTitle}</SectionTitle>
       </div>
-      <ul className="m-0 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="m-0 grid grid-cols-1 list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {t.home.trust.map((item, i) => {
           const Icon = TRUST_ICONS[i];
           return (
@@ -180,7 +180,7 @@ export function Charter() {
           {t.home.charterLink}
         </Link>
       </div>
-      <ul className="m-0 grid min-w-0 flex-[1_1_520px] list-none gap-3.5 p-0 sm:grid-cols-2">
+      <ul className="m-0 grid grid-cols-1 min-w-0 flex-[1_1_520px] list-none gap-3.5 p-0 sm:grid-cols-2">
         {t.home.charter.map((item) => (
           <li
             key={item.strong}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogOut, UserRound } from "lucide-react";
+import { ArrowLeftRight, LogOut, UserRound } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { signOutAction } from "@/app/(public)/connexion/actions";
 import { Logo } from "@/components/brand/Logo";
@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n/fr";
 import { getCurrentProfile, requireRole } from "@/server/auth";
 import { BottomNav } from "./BottomNav";
 import type { NavBadges, NavItem } from "./icons";
+import { MobileAccountMenu } from "./MobileAccountMenu";
 import { MobileTopNav, SideNav } from "./SideNav";
 
 /**
@@ -55,13 +56,19 @@ export function AreaShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
           <Logo href={root} />
-          <Link
-            href={accountHref}
-            aria-label="Mon compte"
-            className="flex size-11 items-center justify-center rounded-full border-[1.5px] border-line-strong text-text"
+          <Suspense
+            fallback={
+              <Link
+                href={accountHref}
+                aria-label={t.areas.myAccount}
+                className="flex size-11 items-center justify-center rounded-full border-[1.5px] border-line-strong text-text"
+              >
+                <UserRound size={20} strokeWidth={2} aria-hidden="true" />
+              </Link>
+            }
           >
-            <UserRound size={20} strokeWidth={2} aria-hidden="true" />
-          </Link>
+            <MobileAccount current={role} root={root} accountHref={accountHref} />
+          </Suspense>
         </header>
         {bottomNav ? null : <MobileTopNav items={nav} root={root} />}
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10">
@@ -85,6 +92,54 @@ const SPACES: { role: Role; href: string; label: string }[] = [
   { role: "AFFILIATE", href: "/affilie", label: t.areas.switchToAffiliate },
   { role: "ADMIN", href: "/admin", label: t.areas.switchToAdmin },
 ];
+
+/** Menu du compte sur mobile : nom, mon compte, autres espaces (ex. Administration), déconnexion. */
+async function MobileAccount({
+  current,
+  root,
+  accountHref,
+}: {
+  current: Role;
+  root: string;
+  accountHref: string;
+}) {
+  const profile = await getCurrentProfile();
+  if (!profile) return null;
+  const others = SPACES.filter((s) => s.role !== current && profile.roles.includes(s.role));
+  const item =
+    "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-text no-underline hover:bg-bg";
+  return (
+    <MobileAccountMenu>
+      <div className="flex items-center gap-3 border-b border-line px-3 pt-1 pb-3">
+        <Avatar name={profile.fullName} size={36} />
+        <span className="min-w-0 truncate text-sm font-semibold">{profile.fullName}</span>
+      </div>
+      {accountHref !== root ? (
+        <Link href={accountHref} className={item}>
+          <UserRound size={18} strokeWidth={2} aria-hidden="true" />
+          {t.areas.myAccount}
+        </Link>
+      ) : null}
+      {others.length ? (
+        <>
+          <span className="px-3 pt-2 text-xs font-semibold text-muted">{t.areas.otherSpaces}</span>
+          {others.map((s) => (
+            <Link key={s.href} href={s.href} className={`${item} text-green-dark`}>
+              <ArrowLeftRight size={18} strokeWidth={2} aria-hidden="true" />
+              {s.label}
+            </Link>
+          ))}
+        </>
+      ) : null}
+      <form action={signOutAction} className="mt-1 border-t border-line pt-1">
+        <button type="submit" className={`${item} w-full font-medium text-muted`}>
+          <LogOut size={18} strokeWidth={2} aria-hidden="true" />
+          {t.areas.logout}
+        </button>
+      </form>
+    </MobileAccountMenu>
+  );
+}
 
 /** Bas du menu latéral : utilisateur, autres espaces, déconnexion. */
 async function AccountFooter({ current, variant }: { current: Role; variant: "light" | "admin" }) {

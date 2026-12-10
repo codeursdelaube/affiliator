@@ -64,7 +64,7 @@ export function OrderForm({
         />
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[auto_1fr]">
         <Field id="quantity" label={o.quantity} error={err.quantity}>
           <div className="flex items-center gap-2">
             <button

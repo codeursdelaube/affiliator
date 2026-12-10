@@ -136,7 +136,7 @@ export default async function AffiliateHomePage() {
             <Link href="/affilie/commissions">{d.myCommissions}</Link>
           </div>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <DailyBarChart title={d.chartClicks} unit={t.shop.clicksUnit} data={traffic.clicks} />
           <DailyBarChart title={d.chartOrders} unit={t.shop.ordersUnit} data={traffic.orders} />
         </div>

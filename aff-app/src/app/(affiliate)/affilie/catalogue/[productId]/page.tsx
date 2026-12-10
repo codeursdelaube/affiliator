@@ -129,7 +129,7 @@ async function Kit({
   const slug = slugify(product.title);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <div className="flex flex-col gap-5">
         <section className="flex flex-col gap-3 rounded-[20px] border border-line bg-surface p-5">
           <h2 className="m-0 text-lg font-extrabold">{k.linkTitle}</h2>

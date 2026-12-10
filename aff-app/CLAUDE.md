@@ -150,7 +150,7 @@ Voir `.env.example`. Supabase utilise les **nouvelles clés** `SUPABASE_PUBLISHA
 
 - Confirmation possible seulement si `SHOP_AVAILABLE ≥ c + f` (sinon message + bouton « Recharger »). Sous le seuil d'alerte : notification ; à 0 : produits masqués du catalogue affiliés.
 - Calcul (fonction pure testée) : `PERCENT` → `c = floor(unitPrice × qty × value / 100)` ; `FIXED` → `c = value × qty` ; `f = ceil(c × platformRateBps / 10000)`. Tout est **figé** dans `Commission` à la création de la commande.
-- Paramètres (`Setting`) : `platformRateBps` 1000, `minTopup` 5000, `minPayout` 2000, `defaultValidationDays` 7, `autoReceiveHours` 72, `shopLowBalanceAlert` 2000, `maxOrdersPerCustomerPerDay` 5, `saspayFeesPaidBy` (TODO).
+- Paramètres (`Setting`) : `platformRateBps` 1000, `minTopup` 2500, `minPayout` 2000, `defaultValidationDays` 7, `autoReceiveHours` 72, `shopLowBalanceAlert` 2000, `maxOrdersPerCustomerPerDay` 5, `saspayFeesPaidBy` (TODO).
 
 ## Argent et SasPay (section 7 — zéro tolérance)
 

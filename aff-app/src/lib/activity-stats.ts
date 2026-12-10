@@ -54,9 +54,9 @@ export function ratePercent(part: number, whole: number): number | null {
   return Math.round((part / whole) * 1000) / 10;
 }
 
-/** Graduation de l'axe : maximum « rond » ≥ max (1, 2, 5 × 10^n), au moins 1. */
+/** Graduation de l'axe : maximum « rond » ≥ max (1, 2, 5 × 10^n), au moins 2 (milieu entier). */
 export function niceMax(max: number): number {
-  if (max <= 1) return 1;
+  if (max <= 2) return 2;
   const exp = 10 ** Math.floor(Math.log10(max));
   for (const m of [1, 2, 5, 10]) if (m * exp >= max) return m * exp;
   return 10 * exp;

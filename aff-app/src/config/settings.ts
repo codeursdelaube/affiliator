@@ -4,7 +4,7 @@
  */
 export const DEFAULT_SETTINGS = {
   platformRateBps: 1000, // 10 % de la commission
-  minTopup: 5000,
+  minTopup: 2500,
   minPayout: 2000,
   defaultValidationDays: 7,
   autoReceiveHours: 72,

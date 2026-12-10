@@ -48,7 +48,7 @@ export function ProgramForm({
 
   return (
     <form action={action} noValidate className="flex flex-col gap-5">
-      <fieldset className="m-0 grid gap-3 border-0 p-0 sm:grid-cols-2">
+      <fieldset className="m-0 grid grid-cols-1 gap-3 border-0 p-0 sm:grid-cols-2">
         <legend className="sr-only">Type de commission</legend>
         {options.map(({ id, title, text, Icon }) => (
           <label
@@ -79,7 +79,7 @@ export function ProgramForm({
         ))}
       </fieldset>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field id="value" label={type === "PERCENT" ? g.valuePercent : g.valueFixed} error={err.value}>
           <div className="relative">
             <input

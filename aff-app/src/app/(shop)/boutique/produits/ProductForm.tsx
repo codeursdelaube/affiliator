@@ -114,7 +114,7 @@ export function ProductForm({
   const shownPhotoError = photoError ?? err.photos;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <form onSubmit={onSubmit} noValidate className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       {initial.id ? <input type="hidden" name="productId" value={initial.id} /> : null}
 
       {/* Photos */}
@@ -230,7 +230,7 @@ export function ProductForm({
           />
         </Field>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field id="price" label={p.priceLabel} error={err.price}>
             <div className="relative">
               <input

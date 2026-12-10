@@ -35,7 +35,7 @@ export default async function AffiliateProfilePage() {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className="flex flex-col gap-4 rounded-[20px] border border-line bg-surface p-5 sm:p-6">
           <h2 className="m-0 text-lg font-extrabold">{t.profile.identity}</h2>
           <IdentityForm fullName={profile.fullName} city={profile.city ?? ""} />

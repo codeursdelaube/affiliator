@@ -67,7 +67,7 @@ export default async function AffiliateWalletPage() {
     <div className="flex flex-col gap-5">
       <h1 className="m-0 text-[26px] font-extrabold md:text-[30px]">{a.title}</h1>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="flex flex-col gap-1 rounded-[18px] border-[1.5px] border-gold-line bg-gold-tint p-4">
           <span className="text-sm text-gold-ink">{a.available}</span>
           <strong className="font-display text-[30px] leading-none text-gold-ink">{formatFcfa(money.available)}</strong>

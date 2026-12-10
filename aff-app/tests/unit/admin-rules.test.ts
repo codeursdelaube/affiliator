@@ -12,7 +12,7 @@ import {
 
 const form = {
   platformRateBps: "1000",
-  minTopup: "5 000",
+  minTopup: "2 500",
   minPayout: "2000",
   defaultValidationDays: "7",
   autoReceiveHours: "72",
@@ -25,7 +25,7 @@ describe("settingsSchema", () => {
   it("accepte les espaces de milliers et convertit en entiers", () => {
     const r = settingsSchema.safeParse(form);
     expect(r.success).toBe(true);
-    expect(r.data?.minTopup).toBe(5000);
+    expect(r.data?.minTopup).toBe(2500);
   });
   it("refuse les décimales, négatifs et valeurs hors bornes", () => {
     expect(settingsSchema.safeParse({ ...form, minPayout: "2000.5" }).success).toBe(false);

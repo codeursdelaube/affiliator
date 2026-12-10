@@ -126,7 +126,7 @@ export default async function AdminModerationPage() {
         {recent.length === 0 ? (
           <p className="m-0 text-sm text-text-2">{t.admin.common.empty}</p>
         ) : (
-          <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
+          <ul className="m-0 grid grid-cols-1 list-none gap-3 p-0 md:grid-cols-2">
             {recent.map((p) => (
               <li key={p.id} className="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-4">
                 <ProductLine

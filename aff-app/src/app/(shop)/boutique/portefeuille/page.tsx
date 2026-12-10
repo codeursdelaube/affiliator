@@ -47,7 +47,7 @@ export default async function ShopWalletPage({ searchParams }: PageProps<"/bouti
       ) : null}
 
       <section aria-label={w.available} className="flex flex-col gap-4 rounded-[22px] bg-green-dark p-5 text-white sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
             <span className="text-sm text-green-pale">{w.available}</span>
             <strong className="font-display text-[36px] leading-none">{formatFcfa(wallet.available)}</strong>

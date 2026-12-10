@@ -51,7 +51,7 @@ async function ProductView({ params }: { params: Props["params"] }) {
   return (
     <div className="min-h-screen bg-bg">
       <ShopBar shop={product.shop} trust={product.trust} showStorefrontLink />
-      <main className="mx-auto grid max-w-[1100px] gap-6 px-4 py-6 sm:px-6 md:grid-cols-2">
+      <main className="mx-auto grid grid-cols-1 max-w-[1100px] gap-6 px-4 py-6 sm:px-6 md:grid-cols-2">
         <div className="flex flex-col gap-2.5">
           <ProductThumb
             url={product.images[0]?.url}

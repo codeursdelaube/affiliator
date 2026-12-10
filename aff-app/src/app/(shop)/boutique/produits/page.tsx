@@ -65,7 +65,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/boutiqu
           action={<ButtonLink href="/boutique/produits/nouveau">{p.emptyAction}</ButtonLink>}
         />
       ) : (
-        <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="m-0 grid grid-cols-1 list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
           {products.map((product) => {
             const category = PRODUCT_CATEGORIES.find((c) => c.slug === product.category)?.label;
             const earn =
