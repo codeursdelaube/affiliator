@@ -1,5 +1,5 @@
+import Image from "next/image";
 import { ArrowRight, Check } from "lucide-react";
-import { PhoneStatus } from "@/components/home/PhoneStatus";
 import { ButtonLink } from "@/components/ui/Button";
 import { t } from "@/lib/i18n/fr";
 
@@ -43,7 +43,16 @@ export function Hero() {
         </ul>
       </div>
       <div className="flex min-w-0 flex-[1_1_380px] justify-center">
-        <PhoneStatus />
+        <div className="w-full max-w-[420px] overflow-hidden rounded-3xl border border-line bg-surface">
+          <Image
+            src="/images/hero-affiliate.jpg"
+            alt="Affiliée recevant des commissions sur son téléphone"
+            width={1024}
+            height={1024}
+            priority
+            className="h-auto w-full object-cover"
+          />
+        </div>
       </div>
     </section>
   );
