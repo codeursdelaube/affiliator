@@ -42,7 +42,7 @@ function Tabs({
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs no-underline ${active ? "font-bold text-green-dark" : "font-medium text-muted"}`}
+              className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs no-underline transition-transform duration-100 active:scale-95 ${active ? "font-bold text-green-dark" : "font-medium text-muted"}`}
             >
               <Icon size={22} strokeWidth={2} aria-hidden="true" />
               {item.label}

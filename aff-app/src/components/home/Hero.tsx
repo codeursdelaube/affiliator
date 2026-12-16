@@ -49,6 +49,7 @@ export function Hero() {
             alt="Affiliée recevant des commissions sur son téléphone"
             width={1024}
             height={1024}
+            sizes="(max-width: 768px) 100vw, 420px"
             priority
             className="h-auto w-full object-cover"
           />

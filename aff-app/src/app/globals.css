@@ -101,6 +101,11 @@
   }
   body {
     @apply bg-bg font-sans text-text antialiased;
+    overscroll-behavior-y: contain;
+  }
+  a,
+  button {
+    touch-action: manipulation;
   }
   h1,
   h2,

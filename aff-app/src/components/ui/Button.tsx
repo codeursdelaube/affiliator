@@ -27,7 +27,7 @@ const SIZES: Record<ButtonSize, string> = {
 
 export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "md", extra = "") {
   return [
-    "inline-flex items-center justify-center gap-2.5 font-semibold no-underline transition-colors",
+    "inline-flex items-center justify-center gap-2.5 font-semibold no-underline transition-[colors,transform] duration-100 active:scale-[0.98]",
     "disabled:pointer-events-none disabled:opacity-50",
     VARIANTS[variant],
     SIZES[size],
