@@ -1,5 +1,5 @@
+import Image from "next/image";
 import { ArrowRight, Check } from "lucide-react";
-import { PhoneStatus } from "@/components/home/PhoneStatus";
 import { ButtonLink } from "@/components/ui/Button";
 import { t } from "@/lib/i18n/fr";
 
@@ -48,8 +48,17 @@ export function Hero() {
           className="absolute top-1/2 left-1/2 size-[min(78vw,390px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-wa-soft"
           aria-hidden="true"
         />
-        <div className="relative rounded-[42px] border border-line bg-surface p-2">
-          <PhoneStatus />
+        <div className="relative w-full max-w-[420px] rounded-[30px] border border-line bg-surface p-2">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[23px] bg-wa-soft">
+            <Image
+              src="/images/hero-affiliate.jpg"
+              alt="Une affiliée sourit en regardant son téléphone, avec des billets FCFA à la main"
+              fill
+              priority
+              sizes="(max-width: 1024px) 90vw, 420px"
+              className="object-cover object-center"
+            />
+          </div>
         </div>
       </div>
     </section>
