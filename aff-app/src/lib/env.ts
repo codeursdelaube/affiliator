@@ -10,7 +10,7 @@ const serverSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
   NEXT_PUBLIC_APP_URL: z.url(),
-  APP_CURRENCY: z.enum(["XOF", "XAF"]),
+  APP_CURRENCY: z.literal("XOF"),
 
   // Supabase : clés au nouveau format (publishable / secret), uniquement côté serveur.
   SUPABASE_URL: z.url(),

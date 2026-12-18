@@ -20,7 +20,6 @@ export const COUNTRIES: Country[] = [
   { code: "ML", name: "Mali", dial: "223", digits: 8, example: "70 12 34 56" },
   { code: "NE", name: "Niger", dial: "227", digits: 8, example: "90 12 34 56" },
   { code: "SN", name: "Sénégal", dial: "221", digits: 9, example: "77 123 45 67" },
-  { code: "CM", name: "Cameroun", dial: "237", digits: 9, example: "6 71 23 45 67" },
 ];
 
 /** Pays présélectionné. TODO : pays de lancement à confirmer (déduit du domaine affiliator-tg.com). */

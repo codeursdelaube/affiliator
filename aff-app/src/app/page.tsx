@@ -1,4 +1,5 @@
 import { Hero } from "@/components/home/Hero";
+import { CoveredCountries } from "@/components/home/CoveredCountries";
 import { LandingHeader } from "@/components/home/LandingHeader";
 import {
   Charter,
@@ -15,6 +16,7 @@ export default function HomePage() {
       <LandingHeader />
       <main>
         <Hero />
+        <CoveredCountries />
         <HowItWorks />
         <Trust />
         <EarningsExample />

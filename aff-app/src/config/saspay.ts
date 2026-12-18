@@ -3,7 +3,7 @@
  * limités aux pays pris en charge par l'application (src/lib/phone.ts). Opérateurs marqués
  * inactifs dans la doc exclus. TODO : confirmer avec SasPay les opérateurs ouverts aux retraits.
  */
-export const SASPAY_NETWORKS: Record<string, { currency: "XOF" | "XAF"; networks: { code: string; label: string }[] }> = {
+export const SASPAY_NETWORKS: Record<string, { currency: "XOF"; networks: { code: string; label: string }[] }> = {
   TG: { currency: "XOF", networks: [{ code: "togocel", label: "Mixx by Yas (Togocel)" }, { code: "moov_tg", label: "Moov Money" }] },
   BJ: {
     currency: "XOF",
@@ -41,7 +41,6 @@ export const SASPAY_NETWORKS: Record<string, { currency: "XOF" | "XAF"; networks
       { code: "wizall_sn", label: "Wizall" },
     ],
   },
-  CM: { currency: "XAF", networks: [{ code: "mtn_cm", label: "MTN MoMo" }, { code: "orange_cm", label: "Orange Money" }] },
 };
 
 export function networksFor(country: string) {
