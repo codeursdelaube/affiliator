@@ -1,13 +1,14 @@
+import Image from "next/image";
 import { COUNTRIES } from "@/lib/phone";
 
 const FLAGS: Record<string, string> = {
-  TG: "🇹🇬",
-  BJ: "🇧🇯",
-  BF: "🇧🇫",
-  CI: "🇨🇮",
-  ML: "🇲🇱",
-  NE: "🇳🇪",
-  SN: "🇸🇳",
+  TG: "/togo.png",
+  BJ: "/benin.png",
+  BF: "/burkina.png",
+  CI: "/cotedivoire.png",
+  ML: "/mali.svg",
+  NE: "/niger.svg",
+  SN: "/senegal.png",
 };
 
 function CountryItems() {
@@ -16,9 +17,16 @@ function CountryItems() {
       {COUNTRIES.map((country) => (
         <li
           key={country.code}
-          className="flex size-[68px] shrink-0 items-center justify-center rounded-2xl border border-line bg-surface text-[34px] leading-none"
+          className="flex size-[68px] shrink-0 items-center justify-center rounded-2xl border border-line bg-surface"
         >
-          <span aria-hidden="true">{FLAGS[country.code]}</span>
+          <Image
+            src={FLAGS[country.code]}
+            alt=""
+            aria-hidden="true"
+            width={144}
+            height={96}
+            className="h-9 w-[54px] rounded-md object-contain"
+          />
           <span className="sr-only">{country.name}</span>
         </li>
       ))}
