@@ -77,3 +77,9 @@ export function splitE164(phone: string | null | undefined): { country: string; 
   if (!phone || !country) return { country: DEFAULT_COUNTRY, national: "" };
   return { country: country.code, national: phone.slice(country.dial.length + 1) };
 }
+
+/** Retourne le pays correspondant à un numéro E.164 (ou DEFAULT_COUNTRY si absent). */
+export function countryOfPhone(phone: string | null | undefined): Country {
+  const matched = phone ? COUNTRIES.find((c) => phone.startsWith(`+${c.dial}`)) : undefined;
+  return matched ?? findCountry(DEFAULT_COUNTRY)!;
+}

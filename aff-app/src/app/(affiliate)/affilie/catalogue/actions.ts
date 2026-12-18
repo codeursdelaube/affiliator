@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { initialMembershipStatus } from "@/lib/affiliate";
+import { countryOfPhone } from "@/lib/phone";
 import { requireRole } from "@/server/auth";
 import { ensureAffiliateLink, shareableProductWhere } from "@/server/affiliate/queries";
 import { db } from "@/server/db";
@@ -25,8 +26,9 @@ export async function joinProgramAction(fd: FormData) {
 
   if (!(await rateLimit(`join:${profile.id}`, 30, 60 * 60))) return;
 
+  const country = countryOfPhone(profile.phone);
   const product = await db.product.findFirst({
-    where: { id: productId, ...shareableProductWhere(profile.id) },
+    where: { id: productId, ...shareableProductWhere(profile.id, true, country.dial) },
     select: { shop: { select: { program: { select: { id: true, requiresApproval: true } } } } },
   });
   const program = product?.shop.program;

@@ -215,6 +215,15 @@ export const fr = {
       trustRate: (rate: number) => `${rate} % validées`,
       trustNew: "Nouvelle boutique",
       approval: "Sur approbation",
+      countryOnly: (country: string) => `Boutiques : ${country}`,
+      viewList: "Produits",
+      viewMap: "Carte",
+      mapTitle: (n: number, country: string) =>
+        `${n} boutique${n > 1 ? "s" : ""} disponible${n > 1 ? "s" : ""} · ${country}`,
+      mapEmpty: (country: string) => `Aucune boutique active disponible pour l'instant (${country}).`,
+      mapProductsCount: (n: number) => `${n} produit${n > 1 ? "s" : ""}`,
+      mapSeeProducts: "Voir les produits",
+      mapSeeShop: "Vitrine",
     },
     kit: {
       back: "Catalogue",

@@ -9,6 +9,7 @@ import { ProductThumb } from "@/components/ui/ProductThumb";
 import { StatCard } from "@/components/ui/StatCard";
 import { formatFcfa } from "@/lib/format";
 import { t } from "@/lib/i18n/fr";
+import { countryOfPhone } from "@/lib/phone";
 import { requireRole } from "@/server/auth";
 import { getAffiliateCounters, getAffiliateMoney, getShareSuggestions } from "@/server/affiliate/queries";
 import { getDailyTraffic } from "@/server/traffic";
@@ -20,10 +21,11 @@ const d = t.affiliate.dashboard;
 /** Tableau de bord affilié (canevas AffiliateHome). */
 export default async function AffiliateHomePage() {
   const profile = await requireRole("AFFILIATE");
+  const country = countryOfPhone(profile.phone);
   const [money, counters, suggestions, traffic] = await Promise.all([
     getAffiliateMoney(profile.id),
     getAffiliateCounters(profile.id),
-    getShareSuggestions(profile.id),
+    getShareSuggestions(profile.id, 4, country.dial),
     getDailyTraffic({ affiliateId: profile.id }, 14),
   ]);
   const firstName = profile.fullName.split(" ")[0];

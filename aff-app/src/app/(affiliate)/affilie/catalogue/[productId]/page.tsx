@@ -11,6 +11,7 @@ import { catalogAction, shareMessage } from "@/lib/affiliate";
 import { formatFcfa } from "@/lib/format";
 import { slugify } from "@/lib/slug";
 import { t } from "@/lib/i18n/fr";
+import { countryOfPhone } from "@/lib/phone";
 import { formatDelay } from "@/lib/trust";
 import { requireRole } from "@/server/auth";
 import { ensureAffiliateLink, getKitProduct, linkUrl } from "@/server/affiliate/queries";
@@ -25,7 +26,7 @@ const c = t.affiliate.catalog;
 export default async function KitPage({ params }: PageProps<"/affilie/catalogue/[productId]">) {
   const profile = await requireRole("AFFILIATE");
   const { productId } = await params;
-  const product = await getKitProduct(profile.id, productId);
+  const product = await getKitProduct(profile.id, productId, countryOfPhone(profile.phone).dial);
   if (!product) notFound();
 
   const action = catalogAction(product.membership);

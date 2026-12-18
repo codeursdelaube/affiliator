@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, Search, ShoppingBag } from "lucide-react";
+import { BadgeCheck, LayoutGrid, MapPin, Search, ShoppingBag } from "lucide-react";
+import { ShopsMap } from "@/components/affiliate/ShopsMap";
 import { buttonClass, ButtonLink } from "@/components/ui/Button";
 import { EarnBadge } from "@/components/ui/EarnBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -10,8 +11,9 @@ import { PRODUCT_CATEGORIES } from "@/config/settings";
 import { catalogAction, CATALOG_SORTS, parseCatalogSort, type CatalogSort } from "@/lib/affiliate";
 import { formatFcfa } from "@/lib/format";
 import { t } from "@/lib/i18n/fr";
+import { countryOfPhone } from "@/lib/phone";
 import { requireRole } from "@/server/auth";
-import { getCatalog, type CatalogItem } from "@/server/affiliate/queries";
+import { getCatalog, getCatalogShopsForMap, type CatalogItem } from "@/server/affiliate/queries";
 import { joinProgramAction } from "./actions";
 
 export const metadata: Metadata = { title: "Catalogue" };
@@ -21,97 +23,147 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export default async function CatalogPage({ searchParams }: PageProps<"/affilie/catalogue">) {
   const profile = await requireRole("AFFILIATE");
+  const country = countryOfPhone(profile.phone);
   const sp = await searchParams;
+  const view = one(sp.vue) === "carte" ? "carte" : "liste";
   const q = one(sp.q)?.trim().slice(0, 60) || undefined;
   const category = PRODUCT_CATEGORIES.some((x) => x.slug === one(sp.cat)) ? one(sp.cat) : undefined;
   const sort = parseCatalogSort(one(sp.tri));
-  const items = await getCatalog(profile.id, { q, category, sort });
+  const [items, mapShops] = await Promise.all([
+    view === "liste" ? getCatalog(profile.id, { q, category, sort, countryDial: country.dial }) : Promise.resolve([]),
+    view === "carte" ? getCatalogShopsForMap(profile.id, country.code) : Promise.resolve([]),
+  ]);
 
-  const href = (next: { cat?: string; tri?: CatalogSort }) => {
+  const href = (next: { cat?: string; tri?: CatalogSort; vue?: "liste" | "carte" }) => {
     const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    const cat = "cat" in next ? next.cat : category;
-    if (cat) params.set("cat", cat);
-    const tri = next.tri ?? sort;
-    if (tri !== "commission") params.set("tri", tri);
+    const vue = next.vue ?? view;
+    if (vue === "carte") {
+      params.set("vue", "carte");
+    } else {
+      if (q) params.set("q", q);
+      const cat = "cat" in next ? next.cat : category;
+      if (cat) params.set("cat", cat);
+      const tri = next.tri ?? sort;
+      if (tri !== "commission") params.set("tri", tri);
+    }
     const s = params.toString();
     return s ? `/affilie/catalogue?${s}` : "/affilie/catalogue";
   };
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="m-0 text-[26px] font-extrabold md:text-[30px]">{c.title}</h1>
-        <p className="m-0 text-sm text-muted">{c.intro}</p>
-      </div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="m-0 text-[26px] font-extrabold md:text-[30px]">{c.title}</h1>
+            <span className="inline-flex items-center gap-1 rounded-full bg-wa-soft px-3 py-1 text-xs font-bold text-green-dark">
+              <MapPin size={13} strokeWidth={2.3} aria-hidden="true" />
+              {c.countryOnly(country.name)}
+            </span>
+          </div>
+          <p className="m-0 text-sm text-muted">{c.intro}</p>
+        </div>
 
-      <form role="search" action="/affilie/catalogue" className="flex gap-2">
-        {category ? <input type="hidden" name="cat" value={category} /> : null}
-        {sort !== "commission" ? <input type="hidden" name="tri" value={sort} /> : null}
-        <label htmlFor="q" className="sr-only">
-          {c.search}
-        </label>
-        <input
-          id="q"
-          name="q"
-          type="search"
-          defaultValue={q}
-          maxLength={60}
-          placeholder={c.search}
-          className="field"
-        />
-        <button
-          type="submit"
-          aria-label={c.searchButton}
-          className={buttonClass("primary", "md", "min-h-14 w-14 px-0")}
+        <nav
+          aria-label="Affichage"
+          className="inline-flex rounded-xl border border-line bg-surface p-1"
         >
-          <Search size={20} strokeWidth={2.2} aria-hidden="true" />
-        </button>
-      </form>
-
-      <FilterPills
-        label={c.categories}
-        items={[
-          { href: href({ cat: undefined }), label: c.all, active: !category },
-          ...PRODUCT_CATEGORIES.map((x) => ({
-            href: href({ cat: x.slug }),
-            label: x.label,
-            active: x.slug === category,
-          })),
-        ]}
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm text-muted">{c.count(items.length)}</span>
-        <nav aria-label={c.sortLabel} className="flex flex-wrap gap-1.5 text-sm">
-          {CATALOG_SORTS.map((s) => (
-            <Link
-              key={s}
-              href={href({ tri: s })}
-              aria-current={s === sort ? "page" : undefined}
-              className={`rounded-full px-3 py-1.5 no-underline ${s === sort ? "bg-wa-soft font-semibold text-green-dark" : "text-text-2 hover:bg-surface"}`}
-            >
-              {c.sorts[s]}
-            </Link>
-          ))}
+          <Link
+            href={href({ vue: "liste" })}
+            aria-current={view === "liste" ? "page" : undefined}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold no-underline ${
+              view === "liste" ? "bg-green-dark text-white" : "text-text-2 hover:bg-bg"
+            }`}
+          >
+            <LayoutGrid size={16} strokeWidth={2.2} aria-hidden="true" />
+            {c.viewList}
+          </Link>
+          <Link
+            href={href({ vue: "carte" })}
+            aria-current={view === "carte" ? "page" : undefined}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold no-underline ${
+              view === "carte" ? "bg-green-dark text-white" : "text-text-2 hover:bg-bg"
+            }`}
+          >
+            <MapPin size={16} strokeWidth={2.2} aria-hidden="true" />
+            {c.viewMap}
+          </Link>
         </nav>
       </div>
 
-      {items.length === 0 ? (
-        <EmptyState
-          icon={ShoppingBag}
-          title={q || category ? c.emptySearch : c.emptyTitle}
-          text={q || category ? "" : c.emptyText}
-          action={q || category ? <ButtonLink href="/affilie/catalogue">{c.reset}</ButtonLink> : undefined}
-        />
+      {view === "carte" ? (
+        <ShopsMap shops={mapShops} countryCode={country.code} countryName={country.name} />
       ) : (
-        <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3 xl:grid-cols-4">
-          {items.map((item, i) => (
-            <li key={item.id}>
-              <CatalogCard item={item} priority={i < 4} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <form role="search" action="/affilie/catalogue" className="flex gap-2">
+            {category ? <input type="hidden" name="cat" value={category} /> : null}
+            {sort !== "commission" ? <input type="hidden" name="tri" value={sort} /> : null}
+            <label htmlFor="q" className="sr-only">
+              {c.search}
+            </label>
+            <input
+              id="q"
+              name="q"
+              type="search"
+              defaultValue={q}
+              maxLength={60}
+              placeholder={c.search}
+              className="field"
+            />
+            <button
+              type="submit"
+              aria-label={c.searchButton}
+              className={buttonClass("primary", "md", "min-h-14 w-14 px-0")}
+            >
+              <Search size={20} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          </form>
+
+          <FilterPills
+            label={c.categories}
+            items={[
+              { href: href({ cat: undefined }), label: c.all, active: !category },
+              ...PRODUCT_CATEGORIES.map((x) => ({
+                href: href({ cat: x.slug }),
+                label: x.label,
+                active: x.slug === category,
+              })),
+            ]}
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm text-muted">{c.count(items.length)}</span>
+            <nav aria-label={c.sortLabel} className="flex flex-wrap gap-1.5 text-sm">
+              {CATALOG_SORTS.map((s) => (
+                <Link
+                  key={s}
+                  href={href({ tri: s })}
+                  aria-current={s === sort ? "page" : undefined}
+                  className={`rounded-full px-3 py-1.5 no-underline ${s === sort ? "bg-wa-soft font-semibold text-green-dark" : "text-text-2 hover:bg-surface"}`}
+                >
+                  {c.sorts[s]}
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          {items.length === 0 ? (
+            <EmptyState
+              icon={ShoppingBag}
+              title={q || category ? c.emptySearch : c.emptyTitle}
+              text={q || category ? "" : c.emptyText}
+              action={q || category ? <ButtonLink href="/affilie/catalogue">{c.reset}</ButtonLink> : undefined}
+            />
+          ) : (
+            <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3 xl:grid-cols-4">
+              {items.map((item, i) => (
+                <li key={item.id}>
+                  <CatalogCard item={item} priority={i < 4} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </div>
   );

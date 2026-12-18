@@ -3,6 +3,9 @@ import { Prisma } from "@/generated/prisma/client";
 import { earnPerUnit, sortCatalog, type CatalogSort } from "@/lib/affiliate";
 import { newLinkCode } from "@/lib/codes";
 import { env } from "@/lib/env";
+import { resolveShopCoords } from "@/lib/geo";
+import { formatFcfa } from "@/lib/format";
+import { findCountry } from "@/lib/phone";
 import type { TrustSummary } from "@/lib/trust";
 import { db } from "@/server/db";
 import { getSettings } from "@/server/settings";
@@ -18,7 +21,11 @@ import { getShopTrust } from "@/server/shop/queries";
  * programme actif où il n'est pas exclu. `withBalance` : la boutique doit avoir un solde disponible
  * (à 0, ses produits sortent du catalogue — section 6.2).
  */
-export function shareableProductWhere(affiliateId: string, withBalance = true): Prisma.ProductWhereInput {
+export function shareableProductWhere(
+  affiliateId: string,
+  withBalance = true,
+  countryDial?: string,
+): Prisma.ProductWhereInput {
   return {
     visible: true,
     blockedAt: null,
@@ -26,6 +33,7 @@ export function shareableProductWhere(affiliateId: string, withBalance = true): 
     shop: {
       status: "ACTIVE",
       ownerId: { not: affiliateId },
+      ...(countryDial ? { whatsapp: { startsWith: `+${countryDial}` } } : {}),
       owner: {
         status: "ACTIVE",
         ...(withBalance ? { ledgerAccounts: { some: { kind: "SHOP_AVAILABLE", balance: { gt: 0 } } } } : {}),
@@ -97,9 +105,9 @@ async function toCatalogItems(rows: CatalogRow[], platformRateBps: number): Prom
 
 export async function getCatalog(
   affiliateId: string,
-  filters: { q?: string; category?: string; sort: CatalogSort },
+  filters: { q?: string; category?: string; sort: CatalogSort; countryDial?: string },
 ): Promise<CatalogItem[]> {
-  const where: Prisma.ProductWhereInput = { AND: [shareableProductWhere(affiliateId)] };
+  const where: Prisma.ProductWhereInput = { AND: [shareableProductWhere(affiliateId, true, filters.countryDial)] };
   if (filters.category) where.category = filters.category;
   if (filters.q) {
     where.OR = [
@@ -120,12 +128,16 @@ export async function getCatalog(
 }
 
 /** Produits déjà partageables (adhésion acceptée), meilleure commission d'abord. */
-export async function getShareSuggestions(affiliateId: string, take = 4): Promise<CatalogItem[]> {
+export async function getShareSuggestions(
+  affiliateId: string,
+  take = 4,
+  countryDial?: string,
+): Promise<CatalogItem[]> {
   const [rows, settings] = await Promise.all([
     db.product.findMany({
       where: {
         AND: [
-          shareableProductWhere(affiliateId),
+          shareableProductWhere(affiliateId, true, countryDial),
           {
             available: true,
             shop: { program: { is: { memberships: { some: { affiliateId, status: "ACCEPTED" } } } } },
@@ -142,10 +154,10 @@ export async function getShareSuggestions(affiliateId: string, take = 4): Promis
 }
 
 /** Fiche produit du kit de partage (le solde de la boutique n'est pas exigé : simple avertissement). */
-export async function getKitProduct(affiliateId: string, productId: string) {
+export async function getKitProduct(affiliateId: string, productId: string, countryDial?: string) {
   const [product, settings] = await Promise.all([
     db.product.findFirst({
-      where: { id: productId, ...shareableProductWhere(affiliateId, false) },
+      where: { id: productId, ...shareableProductWhere(affiliateId, false, countryDial) },
       select: {
         ...catalogSelect(affiliateId),
         description: true,
@@ -171,6 +183,68 @@ export async function getKitProduct(affiliateId: string, productId: string) {
     images: product.images,
     shopHasBalance: (product.shop.owner.ledgerAccounts[0]?.balance ?? 0) > 0,
   };
+}
+
+export type MapShopItem = {
+  id: string;
+  name: string;
+  slug: string;
+  city: string | null;
+  verified: boolean;
+  lat: number;
+  lng: number;
+  productCount: number;
+  commissionLabel: string;
+};
+
+/** Boutiques actives du pays de l'affilié, positionnées pour la carte Leaflet. */
+export async function getCatalogShopsForMap(affiliateId: string, countryCode: string): Promise<MapShopItem[]> {
+  const country = findCountry(countryCode);
+  if (!country) return [];
+  const shops = await db.shop.findMany({
+    where: {
+      status: "ACTIVE",
+      ownerId: { not: affiliateId },
+      whatsapp: { startsWith: `+${country.dial}` },
+      owner: {
+        status: "ACTIVE",
+        ledgerAccounts: { some: { kind: "SHOP_AVAILABLE", balance: { gt: 0 } } },
+      },
+      program: { is: { active: true, memberships: { none: { affiliateId, status: "EXCLUDED" } } } },
+      products: { some: { visible: true, blockedAt: null, inProgram: true } },
+    },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      city: true,
+      verified: true,
+      program: { select: { type: true, value: true } },
+      _count: { select: { products: { where: { visible: true, blockedAt: null, inProgram: true } } } },
+    },
+    orderBy: [{ verified: "desc" }, { name: "asc" }],
+    take: 200,
+  });
+  return shops.map((s) => {
+    const [lat, lng] = resolveShopCoords(country.code, s.city, s.id);
+    const commissionLabel =
+      s.program?.type === "PERCENT"
+        ? `${s.program.value} %`
+        : s.program
+          ? formatFcfa(s.program.value)
+          : "";
+    return {
+      id: s.id,
+      name: s.name,
+      slug: s.slug,
+      city: s.city,
+      verified: s.verified,
+      lat,
+      lng,
+      productCount: s._count.products,
+      commissionLabel,
+    };
+  });
 }
 
 /** Lien court de l'affilié pour ce produit, créé au besoin (code unique, nouvel essai en cas de collision). */
