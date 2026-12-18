@@ -6,8 +6,8 @@ const FLAGS: Record<string, string> = {
   BJ: "/benin.png",
   BF: "/burkina.png",
   CI: "/cotedivoire.png",
-  ML: "/mali.svg",
-  NE: "/niger.svg",
+  ML: "/mali.png",
+  NE: "/niger.png",
   SN: "/senegal.png",
 };
 
