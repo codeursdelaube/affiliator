@@ -139,22 +139,6 @@
   }
 }
 
-@keyframes landing-marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.landing-marquee-track {
-  animation: landing-marquee 36s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .landing-marquee-track {
-    animation: none;
-  }
-}
-
 /* Champ de saisie (DESIGN.md §4) : 56px, bordure 1.5px, actif = 2px vert foncé. */
 @utility field {
   height: 56px;
