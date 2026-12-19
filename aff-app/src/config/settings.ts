@@ -19,11 +19,10 @@ export type SettingKey = keyof typeof DEFAULT_SETTINGS;
 export const APP_NAME = "Affiliator";
 
 /**
- * Domaine public de l'application, affiché devant les liens courts : affiliator-tg.vercel.app/p/k7Qx2mWa.
- * Doit correspondre à NEXT_PUBLIC_APP_URL en production (https://affiliator-tg.vercel.app).
- * TODO : passer à affiliator-tg.com quand le domaine sera acheté et branché sur Vercel.
+ * Domaine public de l'application, affiché devant les liens courts : affiliator.codorah.com/p/k7Qx2mWa.
+ * Doit correspondre à NEXT_PUBLIC_APP_URL en production (https://affiliator.codorah.com).
  */
-export const APP_DOMAIN = "affiliator-tg.vercel.app";
+export const APP_DOMAIN = "affiliator.codorah.com";
 
 /** Cookie d'attribution posé par /p/[code] (id du dernier lien ouvert). */
 export const ATTRIBUTION_COOKIE = "aff";
