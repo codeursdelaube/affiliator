@@ -6,6 +6,7 @@ import { settingsSchema } from "@/lib/admin-rules";
 import { t } from "@/lib/i18n/fr";
 import { requireRole } from "@/server/auth";
 import { AdminError, resolveDispute } from "@/server/admin/disputes";
+import { AdjustmentError, adjustShopBalance } from "@/server/admin/ledger-adjustment";
 import { approvePayoutReview, rejectPayoutReview } from "@/server/admin/payouts";
 import {
   blockProduct,
@@ -176,6 +177,29 @@ export async function closeContactAction(_prev: AdminState, fd: FormData): Promi
     return done();
   } catch (error) {
     return fail(error, "closeContactAction");
+  }
+}
+
+export async function adjustLedgerAction(_prev: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await guard();
+  if ("status" in g) return g;
+  const parsed = z
+    .object({
+      shopId: id,
+      direction: z.enum(["credit", "debit"]),
+      amount: z.coerce.number().int().min(1).max(10_000_000),
+      reason,
+    })
+    .safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { status: "error", message: c.invalid };
+  try {
+    const slug = await adjustShopBalance({ adminId: g.adminId, ...parsed.data });
+    return done(slug, "Ajustement enregistré au grand livre.");
+  } catch (error) {
+    if (error instanceof AdjustmentError && error.code === "insufficient_funds") {
+      return { status: "error", message: "Solde disponible insuffisant sur cette boutique." };
+    }
+    return fail(error, "adjustLedgerAction");
   }
 }
 

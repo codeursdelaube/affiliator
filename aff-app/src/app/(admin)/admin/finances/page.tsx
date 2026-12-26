@@ -8,8 +8,10 @@ import { t } from "@/lib/i18n/fr";
 import { maskPhone } from "@/lib/phone";
 import { requireRole } from "@/server/auth";
 import { getFinances, getRecentLedgerLines, getRecentPayouts } from "@/server/admin/queries";
+import { db } from "@/server/db";
 import { getSettings } from "@/server/settings";
 import { PageTitle } from "../AdminUi";
+import { AdjustmentForm } from "./AdjustmentForm";
 
 export const metadata: Metadata = { title: "Finances" };
 
@@ -22,12 +24,25 @@ function signed(amount: number) {
 /** Finances : santé du grand livre, chiffres clés, retraits et dernières écritures, export CSV. */
 export default async function AdminFinancesPage() {
   await requireRole("ADMIN");
-  const [fin, payouts, lines, settings] = await Promise.all([
+  const [fin, payouts, lines, settings, shops] = await Promise.all([
     getFinances(),
     getRecentPayouts(),
     getRecentLedgerLines(),
     getSettings(),
+    db.shop.findMany({
+      select: {
+        id: true,
+        name: true,
+        owner: { select: { ledgerAccounts: { where: { kind: "SHOP_AVAILABLE" }, select: { balance: true } } } },
+      },
+      orderBy: { name: "asc" },
+    }),
   ]);
+  const shopOptions = shops.map((s) => ({
+    id: s.id,
+    name: s.name,
+    balance: s.owner.ledgerAccounts[0]?.balance ?? 0,
+  }));
   const rate = `${(settings.platformRateBps / 100).toLocaleString("fr-FR")} %`;
 
   return (
@@ -85,6 +100,17 @@ export default async function AdminFinancesPage() {
             </div>
           ))}
         </dl>
+      </section>
+
+      <section aria-labelledby="adjust-title" className="flex flex-col gap-3">
+        <h2 id="adjust-title" className="m-0 text-[19px] font-extrabold">
+          Ajustement manuel (solde boutique)
+        </h2>
+        <p className="m-0 text-sm text-text-2">
+          Pour aligner le grand livre avec un retrait ou une correction effectué directement dans SasPay. Chaque écriture
+          est immuable et tracée dans le journal d&apos;audit.
+        </p>
+        <AdjustmentForm shops={shopOptions} />
       </section>
 
       <section aria-labelledby="payouts-title" className="flex flex-col gap-3">
