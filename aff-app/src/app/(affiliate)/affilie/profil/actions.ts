@@ -40,11 +40,16 @@ export async function updatePayoutPhoneAction(_prev: FormState, formData: FormDa
   const phone = parsed.success ? toE164(parsed.data.country, parsed.data.phone) : null;
   if (!phone) return { status: "error", message: t.auth.errors.invalidPhone };
   if (phone === profile.payoutPhone) return { status: "ok" };
-  await db.profile.update({
-    where: { id: profile.id },
-    // Nouveau numéro : à revérifier par SMS, et retraits bloqués 48 h.
-    data: { payoutPhone: phone, payoutPhoneChangedAt: new Date(), payoutPhoneVerifiedAt: null },
-  });
+  const now = new Date();
+  await db.$transaction([
+    // Invalide tout code SMS/WhatsApp encore actif sur l'ancien numéro (évite la réutilisation).
+    db.phoneCode.updateMany({ where: { profileId: profile.id, consumedAt: null }, data: { consumedAt: now } }),
+    db.profile.update({
+      where: { id: profile.id },
+      // Nouveau numéro : à revérifier, et retraits bloqués 48 h.
+      data: { payoutPhone: phone, payoutPhoneChangedAt: now, payoutPhoneVerifiedAt: null },
+    }),
+  ]);
   refresh();
   return { status: "ok", message: t.profile.payoutSaved };
 }

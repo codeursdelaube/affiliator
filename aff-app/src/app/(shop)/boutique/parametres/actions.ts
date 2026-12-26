@@ -105,8 +105,11 @@ export async function saveShopAction(_prev: ShopFormState, formData: FormData): 
           created = true;
         } catch (e) {
           if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
-          const target = String(e.meta?.target ?? "");
-          if (target.includes("ownerId")) return { status: "error", message: "Tu as déjà une boutique." };
+          const alreadyOwner = await db.shop.findUnique({ where: { ownerId: profile.id }, select: { id: true } });
+          if (alreadyOwner) {
+            if (logoUrl) await removeImages("shop-logos", [logoUrl]);
+            return { status: "error", message: "Tu as déjà une boutique." };
+          }
         }
       }
       if (!created) {

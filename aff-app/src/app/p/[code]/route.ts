@@ -23,10 +23,23 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/p/[code]">) 
     where: { code },
     select: {
       id: true,
-      product: { select: { id: true, visible: true, blockedAt: true, shop: { select: { slug: true, status: true } } } },
+      product: {
+        select: {
+          id: true,
+          visible: true,
+          blockedAt: true,
+          shop: { select: { slug: true, status: true, owner: { select: { status: true } } } },
+        },
+      },
     },
   });
-  if (!link || !link.product.visible || link.product.blockedAt || link.product.shop.status !== "ACTIVE") {
+  if (
+    !link ||
+    !link.product.visible ||
+    link.product.blockedAt ||
+    link.product.shop.status !== "ACTIVE" ||
+    link.product.shop.owner.status !== "ACTIVE"
+  ) {
     return NextResponse.redirect(home, 302);
   }
 

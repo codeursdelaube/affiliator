@@ -76,6 +76,9 @@ export async function saveProductAction(_prev: ProductFormState, fd: FormData): 
   }
   const data = parsed.data;
   if (data.order.length === 0) return { status: "error", errors: { photos: p.photoNeeded } };
+  if (new Set(data.order).size !== data.order.length) {
+    return { status: "error", errors: { photos: "Photo en double détectée." } };
+  }
 
   // Propriété : le produit modifié doit appartenir à cette boutique.
   const existing = data.productId
@@ -167,13 +170,16 @@ export async function toggleProductAction(fd: FormData) {
   const { productId, field } = parsed.data;
   const product = await db.product.findFirst({ where: { id: productId, shopId: shop.id } });
   if (!product) return;
+  // Un produit retiré par la modération ne peut pas être réaffiché par la boutique.
+  if (product.blockedAt && field === "visible") return;
   await db.product.update({ where: { id: product.id }, data: { [field]: !product[field] } });
   updateTag(`shop:${shop.slug}`);
+  refresh();
 }
 
 /**
- * Suppression : définitive seulement si le produit n'a ni lien, ni commande, ni signalement
- * (l'historique doit rester vérifiable). Sinon il est masqué.
+ * Suppression : définitive seulement si le produit n'a ni lien, ni commande, ni signalement,
+ * ni retrait par la modération (l'historique doit rester vérifiable). Sinon il est masqué.
  */
 export async function deleteProductAction(fd: FormData) {
   const { shop } = await requireShop();
@@ -185,7 +191,7 @@ export async function deleteProductAction(fd: FormData) {
   });
   if (!product) return;
   const { links, orders, reports } = product._count;
-  if (links + orders + reports > 0) {
+  if (links + orders + reports > 0 || product.blockedAt !== null) {
     await db.product.update({ where: { id: product.id }, data: { visible: false } });
     updateTag(`shop:${shop.slug}`);
     redirect("/boutique/produits?archive=1");
