@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Check, type LucideIcon, MessageCircle, ShieldCheck, ShoppingBag, Users, Wallet } from "lucide-react";
 import { Reveal } from "@/components/ui/Reveal";
@@ -51,10 +52,64 @@ export function HowItWorks() {
             dot="border-gold-text text-gold-ink"
           />
         </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {SHOWCASE_PHOTOS.map((photo) => (
+            <figure
+              key={photo.src}
+              className="group m-0 flex flex-col overflow-hidden rounded-[20px] border border-line bg-bg"
+            >
+              <div className="relative aspect-square w-full overflow-hidden bg-photo">
+                <Image
+                  src={photo.src}
+                  alt={photo.alt}
+                  fill
+                  sizes="(min-width: 640px) 32vw, 100vw"
+                  className="object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                />
+                <span
+                  className={`absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-bold ${photo.badgeClass}`}
+                >
+                  {photo.badge}
+                </span>
+              </div>
+              <figcaption className="flex flex-col gap-0.5 p-4">
+                <strong className="text-[15px] font-extrabold text-text">{photo.title}</strong>
+                <span className="text-[13px] leading-snug text-text-2">{photo.text}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
       </div>
     </section>
   );
 }
+
+const SHOWCASE_PHOTOS = [
+  {
+    src: "/boutique.png",
+    alt: "Vendeur dans une boutique de téléphones et d'ordinateurs avec un client",
+    badge: "Boutique",
+    badgeClass: "bg-green-dark text-white",
+    title: "Commerces locaux & tech",
+    text: "Publie tes produits, fixe ta commission et ne paie que sur les ventes confirmées.",
+  },
+  {
+    src: "/boutique2.png",
+    alt: "Boutique moderne de sneakers et streetwear en Afrique",
+    badge: "Boutique",
+    badgeClass: "bg-green-dark text-white",
+    title: "Mode, sneakers & tendances",
+    text: "Multiplie tes commandes grâce à des jeunes qui recommandent tes articles chaque jour.",
+  },
+  {
+    src: "/affilie.png",
+    alt: "Jeune affilié utilisant WhatsApp sur son téléphone",
+    badge: "Affilié",
+    badgeClass: "bg-gold text-gold-deep",
+    title: "Partage direct sur WhatsApp",
+    text: "Sans stock ni capital : choisis un produit, partage ton lien et encaisse sur Mobile Money.",
+  },
+] as const;
 
 function StepsCard(props: {
   title: string;
