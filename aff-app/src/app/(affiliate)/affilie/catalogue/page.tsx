@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, LayoutGrid, MapPin, Search, ShoppingBag } from "lucide-react";
+import { BadgeCheck, LayoutGrid, MapPin, MessageCircle, Search, ShoppingBag } from "lucide-react";
 import { ShopsMap } from "@/components/affiliate/ShopsMap";
 import { buttonClass, ButtonLink } from "@/components/ui/Button";
 import { EarnBadge } from "@/components/ui/EarnBadge";
@@ -51,11 +51,13 @@ export default async function CatalogPage({ searchParams }: PageProps<"/affilie/
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-5 sm:gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="m-0 text-[26px] font-extrabold md:text-[30px]">{c.title}</h1>
+            <h1 className="m-0 text-[26px] leading-tight font-extrabold tracking-tight md:text-[32px]">
+              {c.title}
+            </h1>
             <span className="inline-flex items-center gap-1 rounded-full bg-wa-soft px-3 py-1 text-xs font-bold text-green-dark">
               <MapPin size={13} strokeWidth={2.3} aria-hidden="true" />
               {c.countryOnly(country.name)}
@@ -66,12 +68,12 @@ export default async function CatalogPage({ searchParams }: PageProps<"/affilie/
 
         <nav
           aria-label="Affichage"
-          className="inline-flex rounded-xl border border-line bg-surface p-1"
+          className="inline-flex rounded-2xl border border-line bg-surface p-1"
         >
           <Link
             href={href({ vue: "liste" })}
             aria-current={view === "liste" ? "page" : undefined}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold no-underline ${
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold no-underline transition-colors ${
               view === "liste" ? "bg-green-dark text-white" : "text-text-2 hover:bg-bg"
             }`}
           >
@@ -81,7 +83,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/affilie/
           <Link
             href={href({ vue: "carte" })}
             aria-current={view === "carte" ? "page" : undefined}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold no-underline ${
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold no-underline transition-colors ${
               view === "carte" ? "bg-green-dark text-white" : "text-text-2 hover:bg-bg"
             }`}
           >
@@ -101,21 +103,30 @@ export default async function CatalogPage({ searchParams }: PageProps<"/affilie/
             <label htmlFor="q" className="sr-only">
               {c.search}
             </label>
-            <input
-              id="q"
-              name="q"
-              type="search"
-              defaultValue={q}
-              maxLength={60}
-              placeholder={c.search}
-              className="field"
-            />
+            <div className="relative flex-1">
+              <Search
+                size={18}
+                strokeWidth={2.2}
+                className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+                aria-hidden="true"
+              />
+              <input
+                id="q"
+                name="q"
+                type="search"
+                defaultValue={q}
+                maxLength={60}
+                placeholder={c.search}
+                className="field pl-11"
+              />
+            </div>
             <button
               type="submit"
               aria-label={c.searchButton}
-              className={buttonClass("primary", "md", "min-h-14 w-14 px-0")}
+              className={buttonClass("primary", "md", "min-h-14 px-5 font-bold")}
             >
-              <Search size={20} strokeWidth={2.2} aria-hidden="true" />
+              <span className="hidden sm:inline">{c.searchButton}</span>
+              <Search size={18} strokeWidth={2.2} className="sm:hidden" aria-hidden="true" />
             </button>
           </form>
 
@@ -131,15 +142,17 @@ export default async function CatalogPage({ searchParams }: PageProps<"/affilie/
             ]}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm text-muted">{c.count(items.length)}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line pb-3">
+            <span className="text-sm font-medium text-muted">{c.count(items.length)}</span>
             <nav aria-label={c.sortLabel} className="flex flex-wrap gap-1.5 text-sm">
               {CATALOG_SORTS.map((s) => (
                 <Link
                   key={s}
                   href={href({ tri: s })}
                   aria-current={s === sort ? "page" : undefined}
-                  className={`rounded-full px-3 py-1.5 no-underline ${s === sort ? "bg-wa-soft font-semibold text-green-dark" : "text-text-2 hover:bg-surface"}`}
+                  className={`rounded-full px-3 py-1.5 no-underline transition-colors ${
+                    s === sort ? "bg-wa-soft font-semibold text-green-dark" : "text-text-2 hover:bg-surface"
+                  }`}
                 >
                   {c.sorts[s]}
                 </Link>
@@ -155,7 +168,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/affilie/
               action={q || category ? <ButtonLink href="/affilie/catalogue">{c.reset}</ButtonLink> : undefined}
             />
           ) : (
-            <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3 xl:grid-cols-4">
+            <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
               {items.map((item, i) => (
                 <li key={item.id}>
                   <CatalogCard item={item} priority={i < 4} />
@@ -174,24 +187,38 @@ function CatalogCard({ item, priority }: { item: CatalogItem; priority: boolean 
   const kit = `/affilie/catalogue/${item.id}`;
   const { trust } = item.shop;
   return (
-    <article className="flex h-full flex-col gap-2.5 rounded-[18px] border border-line bg-surface p-2.5">
-      <Link href={kit} tabIndex={-1} aria-hidden="true">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-line bg-surface transition-colors hover:border-line-strong">
+      <Link href={kit} tabIndex={-1} aria-hidden="true" className="block p-2 pb-0">
         <ProductThumb
           url={item.images[0]?.url}
           alt=""
           sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw"
           priority={priority}
+          zoom
+          overlay={
+            <>
+              {!item.available ? (
+                <span className="absolute top-2 left-2 rounded-full bg-danger-soft px-2.5 py-0.5 text-[11px] font-bold text-danger">
+                  {c.outOfStock}
+                </span>
+              ) : null}
+              <div className="absolute right-2 bottom-2 left-2 flex justify-start">
+                <EarnBadge amount={item.earn} size="sm" />
+              </div>
+            </>
+          }
         />
       </Link>
-      <div className="flex flex-1 flex-col gap-1.5 px-1">
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
         <Link
           href={kit}
-          className="line-clamp-2 text-[15px] leading-snug font-semibold text-text no-underline"
+          className="line-clamp-2 text-[14px] leading-snug font-semibold text-text no-underline hover:text-green-dark sm:text-[15px]"
         >
           {item.title}
         </Link>
-        <strong className="text-[15px] text-green-dark">{formatFcfa(item.price)}</strong>
-        <EarnBadge amount={item.earn} size="sm" />
+        <strong className="font-display text-[17px] leading-tight font-extrabold text-green-dark tabular-nums sm:text-[18px]">
+          {formatFcfa(item.price)}
+        </strong>
         <span className="flex flex-wrap items-center gap-1 text-xs text-muted">
           <span className="truncate font-semibold text-text-2">{item.shop.name}</span>
           {item.shop.verified ? (
@@ -203,30 +230,32 @@ function CatalogCard({ item, priority }: { item: CatalogItem; priority: boolean 
             />
           ) : null}
           <span aria-hidden="true">·</span>
-          {trust.validatedRate !== null ? c.trustRate(trust.validatedRate) : c.trustNew}
-        </span>
-        {!item.available ? <span className="text-xs font-semibold text-danger">{c.outOfStock}</span> : null}
-      </div>
-      <div className="px-1 pb-1">
-        {action === "share" ? (
-          <ButtonLink href={kit} variant="whatsapp" size="sm" className="w-full">
-            {c.share}
-          </ButtonLink>
-        ) : action === "join" ? (
-          <form action={joinProgramAction}>
-            <input type="hidden" name="productId" value={item.id} />
-            <button type="submit" className={buttonClass("primary", "sm", "w-full")}>
-              {c.join}
-            </button>
-            {item.requiresApproval ? (
-              <span className="mt-1 block text-center text-[11px] text-muted">{c.approval}</span>
-            ) : null}
-          </form>
-        ) : (
-          <span className="flex min-h-9 items-center justify-center rounded-[10px] bg-divider text-sm font-semibold text-muted">
-            {action === "pending" ? c.pending : c.blocked}
+          <span className="whitespace-nowrap">
+            {trust.validatedRate !== null ? c.trustRate(trust.validatedRate) : c.trustNew}
           </span>
-        )}
+        </span>
+        <div className="mt-auto pt-2.5">
+          {action === "share" ? (
+            <ButtonLink href={kit} variant="whatsapp" size="sm" className="w-full">
+              <MessageCircle size={15} strokeWidth={2.3} aria-hidden="true" />
+              {c.share}
+            </ButtonLink>
+          ) : action === "join" ? (
+            <form action={joinProgramAction}>
+              <input type="hidden" name="productId" value={item.id} />
+              <button type="submit" className={buttonClass("primary", "sm", "w-full")}>
+                {c.join}
+              </button>
+              {item.requiresApproval ? (
+                <span className="mt-1 block text-center text-[11px] text-muted">{c.approval}</span>
+              ) : null}
+            </form>
+          ) : (
+            <span className="flex min-h-9 items-center justify-center rounded-[10px] bg-divider text-xs font-semibold text-muted sm:text-sm">
+              {action === "pending" ? c.pending : c.blocked}
+            </span>
+          )}
+        </div>
       </div>
     </article>
   );

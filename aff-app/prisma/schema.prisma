@@ -119,6 +119,8 @@ model Profile {
   payments              Payment[]
   payouts               Payout[]
   phoneCodes            PhoneCode[]
+  pushSubscriptions     PushSubscription[]
+  notifications         Notification[]
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
 }
@@ -483,4 +485,37 @@ model ContactMessage {
 enum ContactMessageStatus {
   OPEN
   DONE
+}
+
+/// Abonnement Web Push (PWA) d'un utilisateur sur un navigateur / appareil donné.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  profileId String   @db.Uuid
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([profileId])
+}
+
+/// Notification in-app (et journal des envois push). `dedupeKey` empêche les rappels en double.
+model Notification {
+  id        String    @id @default(cuid())
+  profileId String    @db.Uuid
+  profile   Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  kind      String // reminder | tip | order | money | broadcast
+  title     String
+  body      String
+  href      String    @default("/")
+  dedupeKey String?   @unique
+  readAt    DateTime?
+  pushedAt  DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([profileId, readAt, createdAt])
 }

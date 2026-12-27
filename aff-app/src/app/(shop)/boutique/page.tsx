@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Clock,
+  ExternalLink,
+  Plus,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { format, startOfMonth } from "date-fns";
 import { fr } from "date-fns/locale";
 import { DailyBarChart } from "@/components/charts/DailyBarChart";
@@ -20,7 +28,7 @@ export const metadata: Metadata = { title: "Tableau de bord boutique" };
 const d = t.shop;
 const grouped = (n: number) => formatFcfa(n).replace(/\s*FCFA$/, "");
 
-/** Tableau de bord boutique (canevas BoutiqueDashboard). */
+/** Tableau de bord boutique — vue vendeur e-commerce moderne et responsive. */
 export default async function ShopDashboardPage() {
   const { profile, shop } = await requireShop();
   const now = new Date();
@@ -86,16 +94,26 @@ export default async function ShopDashboardPage() {
   const month = format(now, "MMMM yyyy", { locale: fr });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 sm:gap-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="m-0 text-[26px] font-extrabold md:text-[30px]">{d.dashboard}</h1>
-          <span className="text-sm text-muted">{month.charAt(0).toUpperCase() + month.slice(1)}</span>
+          <h1 className="m-0 text-[26px] leading-tight font-extrabold tracking-tight md:text-[32px]">
+            {d.dashboard}
+          </h1>
+          <span className="text-sm text-muted">
+            {shop.name} · {month.charAt(0).toUpperCase() + month.slice(1)}
+          </span>
         </div>
-        <ButtonLink href="/boutique/produits/nouveau">
-          <Plus size={18} strokeWidth={2.4} aria-hidden="true" />
-          {d.addProduct}
-        </ButtonLink>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <ButtonLink href={`/b/${shop.slug}`} variant="outline" size="md" className="flex-1 sm:flex-none">
+            <ExternalLink size={16} strokeWidth={2.2} aria-hidden="true" />
+            Vitrine
+          </ButtonLink>
+          <ButtonLink href="/boutique/produits/nouveau" size="md" className="flex-1 sm:flex-none">
+            <Plus size={18} strokeWidth={2.4} aria-hidden="true" />
+            {d.addProduct}
+          </ButtonLink>
+        </div>
       </div>
 
       {!shop.program ? (
@@ -111,63 +129,93 @@ export default async function ShopDashboardPage() {
         <Notice tone="money">{d.lowBalance}</Notice>
       ) : null}
 
-      <div className="flex flex-wrap items-stretch gap-4">
-        <div className="flex min-w-0 flex-[2_1_380px] flex-wrap items-center justify-between gap-5 rounded-[20px] bg-green-dark p-6 text-white">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="flex flex-col justify-between gap-5 rounded-[24px] bg-green-dark p-5 text-white sm:flex-row sm:items-center sm:p-7 lg:col-span-2">
           <div className="flex flex-col gap-2">
-            <span className="text-sm text-[#cdebe4]">{d.wallet}</span>
-            <strong className="font-display text-[38px] leading-none">{formatFcfa(available + locked)}</strong>
-            {locked > 0 ? (
-              <span className="text-[13px] text-[#cdebe4]">{d.lockedOn(grouped(locked), lockedCount)}</span>
-            ) : null}
+            <span className="text-xs font-semibold tracking-wider text-green-pale uppercase">
+              {d.wallet}
+            </span>
+            <strong className="font-display text-[38px] leading-none font-extrabold tracking-tight tabular-nums sm:text-[44px]">
+              {formatFcfa(available + locked)}
+            </strong>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-green-pale">
+              <span className="tabular-nums">Disponible : {formatFcfa(available)}</span>
+              {locked > 0 ? <span className="tabular-nums">{d.lockedOn(grouped(locked), lockedCount)}</span> : null}
+            </div>
           </div>
-          <ButtonLink href="/boutique/portefeuille" variant="whatsapp" className="min-h-12 px-5 font-bold">
+          <ButtonLink
+            href="/boutique/portefeuille"
+            variant="whatsapp"
+            size="lg"
+            className="w-full sm:w-auto sm:flex-none"
+          >
+            <Wallet size={18} strokeWidth={2.2} aria-hidden="true" />
             {d.topup}
           </ButtonLink>
         </div>
-        <div className="flex min-w-0 flex-[1_1_240px] flex-col justify-center gap-1.5 rounded-[20px] border-[1.5px] border-gold-border bg-gold-tint p-5">
-          <span className="text-sm font-semibold text-gold-ink">{d.trustTitle}</span>
+
+        <div className="flex flex-col justify-center gap-1.5 rounded-[24px] border-[1.5px] border-gold-border bg-gold-tint p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-gold-ink">{d.trustTitle}</span>
+            <BadgeCheck size={20} strokeWidth={2.2} className="text-gold-text" aria-hidden="true" />
+          </div>
           {trust.validatedRate !== null ? (
             <>
-              <strong className="text-[32px] leading-tight text-gold-deep">{trust.validatedRate} %</strong>
+              <strong className="font-display text-[34px] leading-tight font-extrabold text-gold-deep tabular-nums">
+                {trust.validatedRate} %
+              </strong>
               <span className="text-[13px] text-[#4a3700]">{d.trustSub}</span>
             </>
           ) : (
             <>
-              <strong className="text-[24px] leading-tight text-gold-deep">{d.trustNew}</strong>
+              <strong className="font-display text-[24px] leading-tight font-extrabold text-gold-deep">
+                {d.trustNew}
+              </strong>
               <span className="text-[13px] text-[#4a3700]">{d.trustNewSub}</span>
             </>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label={d.statValidated}
           value={count("VALIDATED")}
           caption={d.statSalesOf(formatFcfa(Number(validatedSales[0]?.total ?? 0)))}
           captionTone="green"
+          icon={<BadgeCheck size={18} strokeWidth={2.1} aria-hidden="true" />}
         />
-        <StatCard label={d.statToProcess} value={count("NEW")} caption={d.statToProcessSub} captionTone="gold" />
+        <StatCard
+          label={d.statToProcess}
+          value={count("NEW")}
+          caption={d.statToProcessSub}
+          captionTone="gold"
+          icon={<Clock size={18} strokeWidth={2.1} aria-hidden="true" />}
+        />
         <StatCard
           label={d.statPaid}
           value={grouped(paidThisMonth._sum.affiliateAmount ?? 0)}
           caption={d.statPaidSub}
+          icon={<Wallet size={18} strokeWidth={2.1} aria-hidden="true" />}
         />
         <StatCard
           label={d.statAffiliates}
           value={memberCount("ACCEPTED")}
-          caption={memberCount("PENDING") > 0 ? (
-            <Link href="/boutique/affilies?onglet=demandes" className="text-gold-text">
-              {d.statPending(memberCount("PENDING"))}
-            </Link>
-          ) : (
-            d.statPending(0)
-          )}
+          icon={<Users size={18} strokeWidth={2.1} aria-hidden="true" />}
+          caption={
+            memberCount("PENDING") > 0 ? (
+              <Link href="/boutique/affilies?onglet=demandes" className="text-gold-text no-underline hover:underline">
+                {d.statPending(memberCount("PENDING"))}
+              </Link>
+            ) : (
+              d.statPending(0)
+            )
+          }
         />
       </div>
 
-      <section aria-labelledby="traffic-title" className="flex flex-col gap-3">
-        <h2 id="traffic-title" className="m-0 text-[19px] font-extrabold">
+      <section aria-labelledby="traffic-title" className="flex flex-col gap-3.5">
+        <h2 id="traffic-title" className="m-0 text-[20px] font-extrabold tracking-tight">
           {d.trafficTitle}
         </h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -176,68 +224,86 @@ export default async function ShopDashboardPage() {
         </div>
       </section>
 
-      <div className="flex flex-wrap items-start gap-4">
-        <section className="flex min-w-0 flex-[3_1_420px] flex-col gap-3.5 rounded-[18px] border border-line bg-surface p-5">
-          <div className="flex items-baseline justify-between">
-            <h2 className="m-0 text-[19px] font-extrabold">{d.ordersToProcess}</h2>
-            <Link href="/boutique/commandes" className="text-sm font-semibold">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-5">
+        <section className="flex flex-col gap-3.5 rounded-[20px] border border-line bg-surface p-5 lg:col-span-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="m-0 text-[19px] font-extrabold tracking-tight">{d.ordersToProcess}</h2>
+            <Link
+              href="/boutique/commandes"
+              className="inline-flex items-center gap-1 text-sm font-semibold no-underline hover:underline"
+            >
               {t.common.seeAll}
+              <ArrowRight size={15} strokeWidth={2.2} aria-hidden="true" />
             </Link>
           </div>
           {toProcess.length === 0 ? (
-            <p className="m-0 text-sm text-text-2">{d.noOrders}</p>
+            <p className="m-0 rounded-2xl bg-bg p-4 text-sm text-text-2">{d.noOrders}</p>
           ) : (
-            toProcess.map((order) => {
-              const affiliate = order.link?.affiliate.fullName;
-              return (
-                <div key={order.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-bg p-3">
-                  <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-0.5">
-                    <strong className="text-[15px]">
-                      {order.product.title} × {order.quantity} · {order.number}
-                    </strong>
-                    <span className="text-[13px] text-muted">
-                      {[order.customerName, order.customerCity].filter(Boolean).join(" · ")} ·{" "}
-                      {affiliate ? `${d.via} ${affiliate.split(" ")[0]}` : d.noAffiliate}
-                    </span>
-                  </div>
-                  {order.commission ? (
-                    <span className="text-[13px] font-semibold text-gold-ink">
-                      {t.common.commission} {grouped(order.commission.affiliateAmount)}
-                    </span>
-                  ) : (
-                    <span className="text-[13px] text-muted">{d.noCommission}</span>
-                  )}
-                  <ButtonLink href={`/boutique/commandes/${order.id}`} size="sm" className="min-h-10 font-bold">
-                    {d.confirm}
-                  </ButtonLink>
-                </div>
-              );
-            })
+            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+              {toProcess.map((order) => {
+                const affiliate = order.link?.affiliate.fullName;
+                return (
+                  <li
+                    key={order.id}
+                    className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-bg p-3.5 transition-colors hover:border-line-strong"
+                  >
+                    <div className="flex min-w-0 flex-[1_1_190px] flex-col gap-0.5">
+                      <strong className="truncate text-[15px]">
+                        {order.product.title} × {order.quantity}
+                      </strong>
+                      <span className="truncate text-[13px] text-muted">
+                        {order.number} · {[order.customerName, order.customerCity].filter(Boolean).join(", ")} ·{" "}
+                        {affiliate ? `${d.via} ${affiliate.split(" ")[0]}` : d.noAffiliate}
+                      </span>
+                    </div>
+                    {order.commission ? (
+                      <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-bold text-gold-ink tabular-nums">
+                        {t.common.commission} {grouped(order.commission.affiliateAmount)}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted">{d.noCommission}</span>
+                    )}
+                    <ButtonLink href={`/boutique/commandes/${order.id}`} size="sm" className="min-h-10 font-bold">
+                      {d.confirm}
+                    </ButtonLink>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
 
-        <section className="flex min-w-0 flex-[2_1_280px] flex-col gap-3 rounded-[18px] border border-line bg-surface p-5">
-          <h2 className="m-0 text-[19px] font-extrabold">{d.topAffiliates}</h2>
+        <section className="flex flex-col gap-3.5 rounded-[20px] border border-line bg-surface p-5 lg:col-span-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="m-0 text-[19px] font-extrabold tracking-tight">{d.topAffiliates}</h2>
+            <Link href="/boutique/affilies" className="text-sm font-semibold no-underline hover:underline">
+              {t.common.seeAll}
+            </Link>
+          </div>
           {top.length === 0 ? (
-            <p className="m-0 text-sm text-text-2">{d.noTopAffiliates}</p>
+            <p className="m-0 rounded-2xl bg-bg p-4 text-sm text-text-2">{d.noTopAffiliates}</p>
           ) : (
-            top.map((row) => {
-              const name = topProfiles.find((p) => p.id === row.affiliateId)?.fullName ?? "—";
-              const [first, last] = name.split(" ");
-              return (
-                <div key={row.affiliateId} className="flex items-center gap-3">
-                  <Avatar name={name} size={36} />
-                  <div className="flex flex-1 flex-col">
-                    <strong className="text-sm">
-                      {first}
-                      {last ? ` ${last.charAt(0)}.` : ""}
+            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+              {top.map((row) => {
+                const name = topProfiles.find((p) => p.id === row.affiliateId)?.fullName ?? "—";
+                const [first, last] = name.split(" ");
+                return (
+                  <li key={row.affiliateId} className="flex items-center gap-3 rounded-2xl bg-bg p-3">
+                    <Avatar name={name} size={38} />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <strong className="truncate text-sm">
+                        {first}
+                        {last ? ` ${last.charAt(0)}.` : ""}
+                      </strong>
+                      <span className="text-xs text-muted">{d.sales(row._count._all)}</span>
+                    </div>
+                    <strong className="text-sm text-gold-ink tabular-nums">
+                      {grouped(row._sum.affiliateAmount ?? 0)}
                     </strong>
-                    <span className="text-xs text-muted">{d.sales(row._count._all)}</span>
-                  </div>
-                  <strong className="text-sm text-gold-ink">{grouped(row._sum.affiliateAmount ?? 0)}</strong>
-                </div>
-              );
-            })
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
       </div>

@@ -3,11 +3,14 @@
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { settingsSchema } from "@/lib/admin-rules";
+import { isSafeInternalHref, type BroadcastAudience } from "@/lib/notifications";
 import { t } from "@/lib/i18n/fr";
 import { requireRole } from "@/server/auth";
+import { audit } from "@/server/admin/audit";
 import { AdminError, resolveDispute } from "@/server/admin/disputes";
 import { AdjustmentError, adjustShopBalance } from "@/server/admin/ledger-adjustment";
 import { approvePayoutReview, rejectPayoutReview } from "@/server/admin/payouts";
+import { broadcastNotifications } from "@/server/notifications/service";
 import {
   blockProduct,
   closeContactMessage,
@@ -200,6 +203,48 @@ export async function adjustLedgerAction(_prev: AdminState, fd: FormData): Promi
       return { status: "error", message: "Solde disponible insuffisant sur cette boutique." };
     }
     return fail(error, "adjustLedgerAction");
+  }
+}
+
+const AUDIENCES = [
+  "shops_no_products",
+  "shops_no_program",
+  "shops_zero_balance",
+  "shops_all",
+  "affiliates_all",
+  "all",
+] as const;
+
+export async function broadcastNotificationAction(_prev: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await guard();
+  if ("status" in g) return g;
+  const parsed = z
+    .object({
+      audience: z.enum(AUDIENCES),
+      title: z.string().trim().min(3).max(90),
+      body: z.string().trim().min(5).max(300),
+      href: z.string().trim().refine(isSafeInternalHref, "Lien interne invalide."),
+    })
+    .safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { status: "error", message: c.invalid };
+  try {
+    const res = await broadcastNotifications({
+      audience: parsed.data.audience as BroadcastAudience,
+      title: parsed.data.title,
+      body: parsed.data.body,
+      href: parsed.data.href,
+    });
+    await audit(g.adminId, "notification.broadcast", `audience:${parsed.data.audience}`, {
+      title: parsed.data.title,
+      recipients: res.recipients,
+      pushed: res.pushed,
+    });
+    return done(
+      null,
+      `Envoyé à ${res.recipients} compte${res.recipients > 1 ? "s" : ""} (${res.pushed} push livré${res.pushed > 1 ? "s" : ""}).`,
+    );
+  } catch (error) {
+    return fail(error, "broadcastNotificationAction");
   }
 }
 

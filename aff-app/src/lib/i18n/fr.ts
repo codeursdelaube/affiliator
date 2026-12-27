@@ -133,6 +133,7 @@ export const fr = {
       { href: "/admin/parametres", label: "Paramètres", icon: "Settings" },
       { href: "/admin/retraits", label: "Retraits", icon: "Wallet" },
       { href: "/admin/messages", label: "Messages", icon: "Mail" },
+      { href: "/admin/notifications", label: "Notifications", icon: "Bell" },
       { href: "/admin/journal", label: "Journal", icon: "ScrollText" },
     ],
     switchToShop: "Espace boutique",

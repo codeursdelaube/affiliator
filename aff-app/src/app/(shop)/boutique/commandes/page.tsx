@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Search, SquareCheck } from "lucide-react";
+import { ArrowRight, Search, SquareCheck } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { OrderStatusBadge } from "@/components/ui/StatusBadge";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Commandes" };
 
 const o = t.shop.orders;
 
-/** Commandes de la boutique (canevas Commandes) : recherche, filtres avec compteurs, action contextuelle. */
+/** Commandes de la boutique : vue e-commerce moderne avec recherche, filtres et actions rapides. */
 export default async function ShopOrdersPage({ searchParams }: PageProps<"/boutique/commandes">) {
   const { shop } = await requireShop();
   const sp = await searchParams;
@@ -32,9 +32,11 @@ export default async function ShopOrdersPage({ searchParams }: PageProps<"/bouti
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 sm:gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="m-0 text-[26px] font-extrabold md:text-[30px]">{o.title}</h1>
+        <h1 className="m-0 text-[26px] leading-tight font-extrabold tracking-tight md:text-[32px]">
+          {o.title}
+        </h1>
         <p className="m-0 text-sm text-muted">{o.intro}</p>
       </div>
 
@@ -46,6 +48,7 @@ export default async function ShopOrdersPage({ searchParams }: PageProps<"/bouti
         <div className="relative flex-1">
           <Search
             size={18}
+            strokeWidth={2.2}
             className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
             aria-hidden="true"
           />
@@ -69,44 +72,53 @@ export default async function ShopOrdersPage({ searchParams }: PageProps<"/bouti
       {rows.length === 0 ? (
         <EmptyState icon={SquareCheck} title={o.emptyTitle} text={o.emptyText} />
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {rows.map((order) => {
             const affiliate = order.link?.affiliate.fullName;
             return (
               <li
                 key={order.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface p-3.5"
+                className="flex flex-col gap-3 rounded-[20px] border border-line bg-surface p-4 transition-colors hover:border-line-strong sm:flex-row sm:items-center sm:gap-4"
               >
                 <Link
                   href={`/boutique/commandes/${order.id}`}
-                  className="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5 text-text no-underline"
+                  className="flex min-w-0 flex-1 flex-col gap-1 text-text no-underline"
                 >
-                  <strong className="truncate text-[15px]">
-                    {order.product.title} × {order.quantity}
-                  </strong>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <strong className="truncate text-[15px] font-bold">
+                      {order.product.title} × {order.quantity}
+                    </strong>
+                    <OrderStatusBadge status={order.status} />
+                  </div>
                   <span className="truncate text-[13px] text-muted">
-                    {order.number} · {[order.customerName, order.customerCity].filter(Boolean).join(", ")} ·{" "}
+                    <span className="font-mono font-semibold text-text-2">{order.number}</span> ·{" "}
+                    {[order.customerName, order.customerCity].filter(Boolean).join(", ")} ·{" "}
                     {formatRelative(order.createdAt)}
                   </span>
-                  <span className="truncate text-[13px] text-muted">
-                    {affiliate ? `${t.shop.via} ${affiliate.split(" ")[0]}` : t.shop.noAffiliate}
+                  <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
+                    <span>{affiliate ? `${t.shop.via} ${affiliate.split(" ")[0]}` : t.shop.noAffiliate}</span>
                     {order.commission ? (
-                      <span className="font-semibold text-gold-ink">
-                        {" "}
-                        · {t.common.commission} {formatFcfa(order.commission.affiliateAmount)}
+                      <span className="rounded-full bg-gold-soft px-2 py-0.5 text-xs font-bold text-gold-ink tabular-nums">
+                        {t.common.commission} {formatFcfa(order.commission.affiliateAmount)}
                       </span>
                     ) : null}
                   </span>
                 </Link>
-                <div className="flex flex-col items-start gap-1">
-                  <strong className="text-[15px] tabular-nums">{formatFcfa(order.unitPrice * order.quantity)}</strong>
-                  <OrderStatusBadge status={order.status} />
-                </div>
-                <div className="ml-auto flex items-center gap-2">
-                  <OrderActions orderId={order.id} actions={shopActions(order.status)} compact />
-                  <Link href={`/boutique/commandes/${order.id}`} className="text-sm font-semibold">
-                    {o.open}
-                  </Link>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-3 sm:flex-nowrap sm:border-t-0 sm:pt-0">
+                  <strong className="font-display text-lg font-extrabold text-green-dark tabular-nums sm:text-right">
+                    {formatFcfa(order.unitPrice * order.quantity)}
+                  </strong>
+                  <div className="flex items-center gap-2">
+                    <OrderActions orderId={order.id} actions={shopActions(order.status)} compact />
+                    <Link
+                      href={`/boutique/commandes/${order.id}`}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-bg px-3 text-sm font-semibold text-green-dark no-underline transition-colors hover:bg-wa-soft"
+                    >
+                      {o.open}
+                      <ArrowRight size={14} strokeWidth={2.2} aria-hidden="true" />
+                    </Link>
+                  </div>
                 </div>
               </li>
             );

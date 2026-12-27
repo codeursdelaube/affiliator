@@ -3,6 +3,8 @@ import { ArrowLeftRight, LogOut, UserRound } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { signOutAction } from "@/app/(public)/connexion/actions";
 import { Logo } from "@/components/brand/Logo";
+import { NotificationsBell } from "@/components/notifications/NotificationsBell";
+import { PushPrompt } from "@/components/notifications/PushPrompt";
 import { Avatar } from "@/components/ui/Avatar";
 import type { Role } from "@/generated/prisma/client";
 import { t } from "@/lib/i18n/fr";
@@ -56,22 +58,37 @@ export function AreaShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
           <Logo href={root} />
-          <Suspense
-            fallback={
-              <Link
-                href={accountHref}
-                aria-label={t.areas.myAccount}
-                className="flex size-11 items-center justify-center rounded-full border-[1.5px] border-line-strong text-text"
-              >
-                <UserRound size={20} strokeWidth={2} aria-hidden="true" />
-              </Link>
-            }
-          >
-            <MobileAccount current={role} root={root} accountHref={accountHref} />
-          </Suspense>
+          <div className="flex items-center gap-2">
+            {role !== "ADMIN" ? (
+              <Suspense fallback={null}>
+                <NotificationsBell />
+              </Suspense>
+            ) : null}
+            <Suspense
+              fallback={
+                <Link
+                  href={accountHref}
+                  aria-label={t.areas.myAccount}
+                  className="flex size-11 items-center justify-center rounded-full border-[1.5px] border-line-strong text-text"
+                >
+                  <UserRound size={20} strokeWidth={2} aria-hidden="true" />
+                </Link>
+              }
+            >
+              <MobileAccount current={role} root={root} accountHref={accountHref} />
+            </Suspense>
+          </div>
         </header>
         {bottomNav ? null : <MobileTopNav items={nav} root={root} />}
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10">
+          {role !== "ADMIN" ? (
+            <div className="mb-4 hidden justify-end md:flex">
+              <Suspense fallback={null}>
+                <NotificationsBell />
+              </Suspense>
+            </div>
+          ) : null}
+          {role !== "ADMIN" ? <PushPrompt /> : null}
           <Suspense fallback={<PageSkeleton />}>
             <RoleGate role={role}>{children}</RoleGate>
           </Suspense>

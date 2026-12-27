@@ -49,6 +49,11 @@ const serverSchema = z.object({
   WHATSAPP_ACCESS_TOKEN: z.string().min(1).optional(), // facultatif : réponse « numéro vérifié »
   WHATSAPP_PHONE_NUMBER_ID: z.string().regex(/^\d+$/).optional(),
 
+  // Notifications Web Push (PWA) : facultatif tant que les clés VAPID ne sont pas posées.
+  VAPID_PUBLIC_KEY: z.string().min(20).optional(),
+  VAPID_PRIVATE_KEY: z.string().min(20).optional(),
+  VAPID_SUBJECT: z.string().min(5).default("mailto:contact@codorah.com"),
+
   CRON_SECRET: z.string().min(16),
   FINGERPRINT_SALT: z.string().min(16),
 });

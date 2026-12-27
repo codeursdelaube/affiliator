@@ -1,4 +1,5 @@
 import {
+  Bell,
   ChartColumn,
   House,
   Link,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 
 export const NAV_ICONS = {
+  Bell,
   ChartColumn,
   House,
   Link,
