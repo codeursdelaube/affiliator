@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Check, MessageCircle, ShoppingBag, type LucideIcon } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { PhoneInput } from "@/components/ui/PhoneInput";
@@ -24,47 +24,67 @@ export function WelcomeForm({
   const [state, action, pending] = useActionState<WelcomeState, FormData>(completeProfileAction, {
     status: "idle",
   });
-  const [roles, setRoles] = useState<Set<string>>(() => new Set(defaultRole ? [defaultRole] : []));
+  const [roles, setRoles] = useState<string[]>(() => (defaultRole ? [defaultRole] : []));
+  const [fullName, setFullName] = useState(defaultName);
+  const [country, setCountry] = useState(defaultPhone.country);
+  const [phone, setPhone] = useState(defaultPhone.national);
+  const [city, setCity] = useState(defaultCity);
   const [birth, setBirth] = useState("");
-  const isAffiliate = roles.has("AFFILIATE");
+  const [charter, setCharter] = useState(false);
+  const [localRolesError, setLocalRolesError] = useState<string | null>(null);
+  const rolesRef = useRef<HTMLFieldSetElement>(null);
+
+  const isAffiliate = roles.includes("AFFILIATE");
+  const isShop = roles.includes("SHOP");
   const under18 = isAffiliate && birth !== "" && !canWithdrawByAge(new Date(`${birth}T00:00:00Z`));
   const err = state.errors ?? {};
+  const rolesError = localRolesError ?? err.roles;
 
-  function toggle(role: string) {
-    setRoles((prev) => {
-      const next = new Set(prev);
-      if (next.has(role)) next.delete(role);
-      else next.add(role);
-      return next;
-    });
+  function toggle(role: "SHOP" | "AFFILIATE") {
+    setLocalRolesError(null);
+    setRoles((prev) => (prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]));
   }
 
   return (
-    <form action={action} className="flex flex-col gap-6" noValidate>
+    <form
+      action={action}
+      onSubmit={(e) => {
+        if (roles.length === 0) {
+          e.preventDefault();
+          setLocalRolesError(t.welcome.rolesError);
+          rolesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }}
+      className="flex flex-col gap-6"
+      noValidate
+    >
+      {/* Champs cachés explicites : garantissent l'envoi fiable des rôles sur tous les navigateurs mobiles */}
+      {isShop ? <input type="hidden" name="roles" value="SHOP" /> : null}
+      {isAffiliate ? <input type="hidden" name="roles" value="AFFILIATE" /> : null}
+
       <fieldset
+        ref={rolesRef}
         className="m-0 flex flex-col gap-3 border-0 p-0"
-        aria-describedby={err.roles ? "roles-error" : undefined}
+        aria-describedby={rolesError ? "roles-error" : undefined}
       >
         <legend className="sr-only">Ce que tu veux faire</legend>
         <RoleCard
-          value="SHOP"
-          checked={roles.has("SHOP")}
-          onToggle={toggle}
+          checked={isShop}
+          onToggle={() => toggle("SHOP")}
           icon={ShoppingBag}
           title={t.welcome.shopTitle}
           text={t.welcome.shopText}
           tone="green"
         />
         <RoleCard
-          value="AFFILIATE"
           checked={isAffiliate}
-          onToggle={toggle}
+          onToggle={() => toggle("AFFILIATE")}
           icon={MessageCircle}
           title={t.welcome.affiliateTitle}
           text={t.welcome.affiliateText}
           tone="gold"
         />
-        {err.roles ? <FieldError id="roles-error">{err.roles}</FieldError> : null}
+        {rolesError ? <FieldError id="roles-error">{rolesError}</FieldError> : null}
       </fieldset>
 
       <Field label={t.welcome.nameLabel} htmlFor="fullName" error={err.fullName}>
@@ -73,7 +93,8 @@ export function WelcomeForm({
           name="fullName"
           required
           autoComplete="name"
-          defaultValue={defaultName}
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
           placeholder={t.welcome.namePlaceholder}
           aria-invalid={!!err.fullName || undefined}
           aria-describedby={err.fullName ? "fullName-error" : undefined}
@@ -85,8 +106,10 @@ export function WelcomeForm({
         <PhoneInput
           id="phone"
           countryLabel={t.auth.countryLabel}
-          defaultCountry={defaultPhone.country}
-          defaultValue={defaultPhone.national}
+          country={country}
+          onCountryChange={setCountry}
+          value={phone}
+          onChange={setPhone}
           invalid={!!err.phone}
           describedBy={err.phone ? "phone-error" : "phone-help"}
         />
@@ -97,7 +120,8 @@ export function WelcomeForm({
           id="city"
           name="city"
           autoComplete="address-level2"
-          defaultValue={defaultCity}
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
           placeholder={t.welcome.cityPlaceholder}
           className="field"
         />
@@ -131,6 +155,8 @@ export function WelcomeForm({
           <input
             type="checkbox"
             name="charter"
+            checked={charter}
+            onChange={(e) => setCharter(e.target.checked)}
             className="checkbox mt-0.5 checkbox-primary"
             aria-invalid={!!err.charter || undefined}
             aria-describedby={err.charter ? "charter-error" : undefined}
@@ -156,9 +182,8 @@ export function WelcomeForm({
 }
 
 function RoleCard(props: {
-  value: string;
   checked: boolean;
-  onToggle: (v: string) => void;
+  onToggle: () => void;
   icon: LucideIcon;
   title: string;
   text: string;
@@ -169,27 +194,26 @@ function RoleCard(props: {
   const palette =
     props.tone === "green"
       ? {
-          box: on ? "border-green-dark bg-wa-tint" : "border-line bg-surface",
+          box: on ? "border-green-dark bg-wa-tint" : "border-line bg-surface hover:border-line-strong",
           icon: "bg-green-dark text-white",
         }
-      : { box: on ? "border-gold bg-gold-tint" : "border-line bg-surface", icon: "bg-gold text-gold-deep" };
+      : {
+          box: on ? "border-gold bg-gold-tint" : "border-line bg-surface hover:border-line-strong",
+          icon: "bg-gold text-gold-deep",
+        };
   return (
-    <label
-      className={`flex cursor-pointer items-center gap-4 rounded-[20px] border-2 p-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-green-dark ${palette.box}`}
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      onClick={props.onToggle}
+      className={`flex w-full cursor-pointer items-center gap-4 rounded-[20px] border-2 p-4 text-left transition-colors active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-dark ${palette.box}`}
     >
-      <input
-        type="checkbox"
-        name="roles"
-        value={props.value}
-        checked={on}
-        onChange={() => props.onToggle(props.value)}
-        className="sr-only"
-      />
       <span className={`flex size-12 flex-none items-center justify-center rounded-[14px] ${palette.icon}`}>
         <Icon size={22} strokeWidth={2} aria-hidden="true" />
       </span>
       <span className="flex-1">
-        <strong className="block font-display text-lg font-extrabold">{props.title}</strong>
+        <strong className="block font-display text-lg font-extrabold text-text">{props.title}</strong>
         <span className="text-sm text-text-2">{props.text}</span>
       </span>
       <span
@@ -198,7 +222,7 @@ function RoleCard(props: {
       >
         {on ? <Check size={16} strokeWidth={2.6} /> : null}
       </span>
-    </label>
+    </button>
   );
 }
 

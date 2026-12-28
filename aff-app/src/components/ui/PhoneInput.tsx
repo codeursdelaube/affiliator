@@ -10,6 +10,10 @@ export function PhoneInput({
   countryLabel,
   defaultCountry = DEFAULT_COUNTRY,
   defaultValue,
+  country: controlledCountry,
+  onCountryChange,
+  value: controlledValue,
+  onChange,
   invalid,
   describedBy,
 }: {
@@ -17,10 +21,16 @@ export function PhoneInput({
   countryLabel: string;
   defaultCountry?: string;
   defaultValue?: string;
+  country?: string;
+  onCountryChange?: (code: string) => void;
+  value?: string;
+  onChange?: (val: string) => void;
   invalid?: boolean;
   describedBy?: string;
 }) {
-  const [country, setCountry] = useState(defaultCountry);
+  const [innerCountry, setInnerCountry] = useState(defaultCountry);
+  const country = controlledCountry ?? innerCountry;
+  const setCountry = onCountryChange ?? setInnerCountry;
   const current = findCountry(country) ?? COUNTRIES[0];
   return (
     <div className="flex gap-2">
@@ -48,7 +58,9 @@ export function PhoneInput({
         inputMode="tel"
         autoComplete="tel-national"
         required
-        defaultValue={defaultValue}
+        {...(controlledValue !== undefined
+          ? { value: controlledValue, onChange: (e) => onChange?.(e.target.value) }
+          : { defaultValue })}
         placeholder={current.example}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}

@@ -34,7 +34,8 @@ async function ConnexionGate({ searchParams }: { searchParams: PageProps<"/conne
 
   const profile = await getCurrentProfile();
   if (profile && profile.status === "ACTIVE") {
-    redirect(isProfileComplete(profile) ? (next ?? homeForRoles(profile.roles)) : "/bienvenue");
+    const welcome = role ? `/bienvenue?role=${role}` : "/bienvenue";
+    redirect(isProfileComplete(profile) ? (next ?? homeForRoles(profile.roles)) : welcome);
   }
   return <ConnexionForm next={next} role={role} error={ERRORS[one(params.erreur) ?? ""]} />;
 }

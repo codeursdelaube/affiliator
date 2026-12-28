@@ -48,8 +48,9 @@ const schema = z
 
 export async function completeProfileAction(_prev: WelcomeState, formData: FormData): Promise<WelcomeState> {
   const profile = await requireSession();
+  const rawRoles = Array.from(new Set(formData.getAll("roles").map(String).filter(Boolean)));
   const parsed = schema.safeParse({
-    roles: formData.getAll("roles"),
+    roles: rawRoles,
     fullName: formData.get("fullName"),
     country: formData.get("country"),
     phone: formData.get("phone") ?? "",

@@ -27,6 +27,7 @@ export function ConnexionForm({ next, role, error }: { next?: string; role?: str
     { status: "idle" },
   );
   const [editing, setEditing] = useState(false);
+  const [email, setEmail] = useState("");
   const sent = sendState.status === "sent" && !editing ? sendState : null;
   const remaining = useCountdown(sent?.sentAt);
   const inApp = useInAppBrowser();
@@ -79,7 +80,8 @@ export function ConnexionForm({ next, role, error }: { next?: string; role?: str
             inputMode="email"
             autoComplete="email"
             required
-            defaultValue={sendState.status === "sent" ? sendState.email : undefined}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             placeholder={t.auth.emailPlaceholder}
             aria-invalid={sendState.status === "error" || undefined}
             aria-describedby={sendState.status === "error" ? "send-error" : undefined}
