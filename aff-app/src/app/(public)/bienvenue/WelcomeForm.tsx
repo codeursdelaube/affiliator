@@ -36,7 +36,6 @@ export function WelcomeForm({
 
   const isAffiliate = roles.includes("AFFILIATE");
   const isShop = roles.includes("SHOP");
-  const under18 = isAffiliate && birth !== "" && !canWithdrawByAge(new Date(`${birth}T00:00:00Z`));
   const err = state.errors ?? {};
   const rolesError = localRolesError ?? err.roles;
 
@@ -127,28 +126,30 @@ export function WelcomeForm({
         />
       </Field>
 
-      {isAffiliate ? (
-        <Field
-          label={t.welcome.birthLabel}
-          htmlFor="birthDate"
-          error={err.birthDate}
-          help={t.welcome.birthHelp}
-        >
-          <input
-            id="birthDate"
-            name="birthDate"
-            type="date"
-            required
-            value={birth}
-            onChange={(e) => setBirth(e.target.value)}
-            max={new Date().toISOString().slice(0, 10)}
-            aria-invalid={!!err.birthDate || undefined}
-            aria-describedby={err.birthDate ? "birthDate-error" : "birthDate-help"}
-            className="field"
-          />
-        </Field>
+      <Field
+        label={t.welcome.birthLabel}
+        htmlFor="birthDate"
+        error={err.birthDate}
+        help="Il faut avoir au moins 18 ans pour utiliser Affiliator (boutique ou affilié)."
+      >
+        <input
+          id="birthDate"
+          name="birthDate"
+          type="date"
+          required
+          value={birth}
+          onChange={(e) => setBirth(e.target.value)}
+          max={new Date().toISOString().slice(0, 10)}
+          aria-invalid={!!err.birthDate || undefined}
+          aria-describedby={err.birthDate ? "birthDate-error" : "birthDate-help"}
+          className="field"
+        />
+      </Field>
+      {birth !== "" && !canWithdrawByAge(new Date(`${birth}T00:00:00Z`)) ? (
+        <Notice tone="danger">
+          L&apos;inscription est réservée aux personnes majeures (18 ans minimum), pour les boutiques comme pour les affiliés.
+        </Notice>
       ) : null}
-      {under18 ? <Notice tone="money">{t.welcome.under18}</Notice> : null}
 
       <div className="flex flex-col gap-1.5">
         <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-normal">

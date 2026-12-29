@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { t } from "@/lib/i18n/fr";
 import { toE164 } from "@/lib/phone";
-import { homeForRoles } from "@/lib/profile-rules";
+import { canWithdrawByAge, homeForRoles } from "@/lib/profile-rules";
 import { requireSession } from "@/server/auth";
 import { completeProfile, PhoneTakenError } from "@/server/profiles";
 
@@ -26,9 +26,9 @@ const schema = z
     city: z.string().trim().max(80).optional(),
     birthDate: z
       .string()
-      .optional()
-      .transform((v) => (v ? new Date(`${v}T00:00:00Z`) : null))
-      .refine((d) => d === null || (!Number.isNaN(d.getTime()) && d < today() && d.getUTCFullYear() > 1900), {
+      .min(1, "Indique ta date de naissance.")
+      .transform((v) => new Date(`${v}T00:00:00Z`))
+      .refine((d) => !Number.isNaN(d.getTime()) && d < today() && d.getUTCFullYear() > 1900, {
         message: "Date de naissance invalide.",
       }),
     charter: z.literal("on", { message: t.welcome.charterRequired }),
@@ -41,9 +41,9 @@ const schema = z
     }
     return { ...v, phone: e164 };
   })
-  .refine((v) => !v.roles.includes("AFFILIATE") || v.birthDate !== null, {
+  .refine((v) => canWithdrawByAge(v.birthDate), {
     path: ["birthDate"],
-    message: t.welcome.birthRequired,
+    message: "Il faut avoir au moins 18 ans pour utiliser Affiliator (boutique ou affilié).",
   });
 
 export async function completeProfileAction(_prev: WelcomeState, formData: FormData): Promise<WelcomeState> {

@@ -8,7 +8,7 @@ import { ProductThumb } from "@/components/ui/ProductThumb";
 import { ATTRIBUTION_COOKIE } from "@/config/settings";
 import { formatFcfa } from "@/lib/format";
 import { t } from "@/lib/i18n/fr";
-import { whatsappTo } from "@/lib/orders";
+import { normalizePromoCode, whatsappTo } from "@/lib/orders";
 import { recommendingAffiliate } from "@/server/orders/service";
 import { getPublicProduct } from "@/server/public/storefront";
 import { OrderForm } from "./OrderForm";
@@ -34,18 +34,19 @@ const getRecommender = cache(async (productId: string) => {
 });
 
 /** Page produit publique (canevas ProduitClient) : présentation + formulaire de commande. */
-export default function ProductPage({ params }: Props) {
+export default function ProductPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<div className="min-h-screen bg-bg" />}>
-      <ProductView params={params} />
+      <ProductView params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function ProductView({ params }: { params: Props["params"] }) {
-  const { shopSlug, productId } = await params;
+async function ProductView({ params, searchParams }: { params: Props["params"]; searchParams: Props["searchParams"] }) {
+  const [{ shopSlug, productId }, sp] = await Promise.all([params, searchParams]);
   const product = await getPublicProduct(shopSlug, productId);
   if (!product) notFound();
+  const affParam = normalizePromoCode(typeof sp.aff === "string" ? sp.aff : null);
   const question = `Bonjour ${product.shop.name}, j'ai une question sur « ${product.title} » (${formatFcfa(product.price)}).`;
 
   return (
@@ -82,10 +83,20 @@ async function ProductView({ params }: { params: Props["params"] }) {
           {product.available ? (
             <Suspense
               fallback={
-                <OrderForm shopSlug={product.shop.slug} productId={product.id} price={product.price} promoCode={null} />
+                <OrderForm
+                  shopSlug={product.shop.slug}
+                  productId={product.id}
+                  price={product.price}
+                  promoCode={affParam}
+                />
               }
             >
-              <OrderSection shopSlug={product.shop.slug} productId={product.id} price={product.price} />
+              <OrderSection
+                shopSlug={product.shop.slug}
+                productId={product.id}
+                price={product.price}
+                affParam={affParam}
+              />
             </Suspense>
           ) : (
             <p className="m-0 rounded-[14px] bg-danger-soft p-3.5 font-semibold text-danger">{t.order.unavailable}</p>
@@ -115,9 +126,24 @@ async function RecommendedBadge({ productId }: { productId: string }) {
   );
 }
 
-async function OrderSection({ shopSlug, productId, price }: { shopSlug: string; productId: string; price: number }) {
+async function OrderSection({
+  shopSlug,
+  productId,
+  price,
+  affParam,
+}: {
+  shopSlug: string;
+  productId: string;
+  price: number;
+  affParam: string | null;
+}) {
   const recommender = await getRecommender(productId);
   return (
-    <OrderForm shopSlug={shopSlug} productId={productId} price={price} promoCode={recommender?.promoCode ?? null} />
+    <OrderForm
+      shopSlug={shopSlug}
+      productId={productId}
+      price={price}
+      promoCode={affParam ?? recommender?.promoCode ?? null}
+    />
   );
 }

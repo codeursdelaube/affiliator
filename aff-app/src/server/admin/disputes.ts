@@ -54,6 +54,16 @@ export async function resolveDispute(
       data: { status: next.order, ...(next.order === "CANCELLED" ? { cancelledAt: now } : {}) },
     });
     if (moved.count !== 1) throw new AdminError("conflict");
+    await tx.orderEvent.create({
+      data: {
+        orderId: order.id,
+        fromStatus: "DISPUTED",
+        toStatus: next.order,
+        actorRole: "ADMIN",
+        actorId: adminId,
+        reason: note,
+      },
+    });
 
     // Commission gelée = argent bloqué chez la boutique : on le valide ou on le rend.
     const c = order.commission;

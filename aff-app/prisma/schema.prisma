@@ -255,12 +255,14 @@ model Order {
   unitPrice     Int // figé à la création
   status        OrderStatus        @default(NEW)
   confirmToken  String             @unique // jeton du lien de confirmation client
+  cancelReason  String? // motif saisi lors d'une annulation
   confirmedAt   DateTime?
   deliveredAt   DateTime?
   receivedAt    DateTime?
   cancelledAt   DateTime?
   commission    Commission?
   disputes      Dispute[]
+  events        OrderEvent[]
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
 
@@ -518,4 +520,35 @@ model Notification {
   updatedAt DateTime  @updatedAt
 
   @@index([profileId, readAt, createdAt])
+}
+
+/// Lien durable (30 jours) entre un numéro client et un affilié pour une boutique donnée.
+/// Permet d'attribuer la vente même si le client change d'appareil.
+model AffiliatePhoneBinding {
+  id            String   @id @default(cuid())
+  shopId        String
+  customerPhone String
+  affiliateId   String   @db.Uuid
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([shopId, customerPhone])
+  @@index([affiliateId])
+  @@index([expiresAt])
+}
+
+/// Journal immuable des transitions de statut d'une commande (traçabilité complète).
+model OrderEvent {
+  id         String       @id @default(cuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  actorRole  String // CUSTOMER | SHOP | AFFILIATE | ADMIN | SYSTEM
+  actorId    String?      @db.Uuid
+  reason     String?
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId, createdAt])
 }

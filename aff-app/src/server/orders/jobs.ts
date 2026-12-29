@@ -66,6 +66,9 @@ export async function matureCommissions(now = new Date()): Promise<JobReport> {
         });
         // Statut changé entre-temps (litige, autre exécution) : on annule tout.
         if (order.count !== 1 || commission.count !== 1) throw new SkipError();
+        await tx.orderEvent.create({
+          data: { orderId: item.orderId, fromStatus: "RECEIVED", toStatus: "VALIDATED", actorRole: "SYSTEM" },
+        });
         const c = await tx.commission.findUniqueOrThrow({
           where: { id: item.id },
           select: {

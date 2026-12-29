@@ -989,9 +989,9 @@ export const fr = {
     rate: "Tu as déjà envoyé plusieurs signalements. Réessaie plus tard.",
   },
   home: {
-    metaTitle: "Affiliator — Partage sur WhatsApp, gagne sur chaque vente",
+    metaTitle: "Affiliator — Partage sur WhatsApp, gagne sur les ventes confirmées via ton lien",
     metaDescription:
-      "Les boutiques publient leurs produits. Tu les partages à tes contacts avec ton lien unique. Quand une vente est confirmée, ta commission tombe sur ton mobile money.",
+      "Les boutiques publient leurs produits. Tu les partages avec ton lien unique. Ta commission est disponible 7 jours après réception, retirable sur demande à partir de 2 000 FCFA.",
     nav: [
       { href: "#comment", label: "Comment ça marche" },
       { href: "#confiance", label: "Confiance" },
@@ -1001,12 +1001,16 @@ export const fr = {
     start: "Commencer",
     heroBadge: "Affiliation honnête, pensée pour WhatsApp",
     heroTitleTop: "Partage sur WhatsApp.",
-    heroTitleBottom: "Gagne sur chaque vente.",
+    heroTitleBottom: "Gagne sur les ventes confirmées via ton lien.",
     heroText:
-      "Les boutiques publient leurs produits. Tu les partages à tes contacts avec ton lien unique. Quand une vente est confirmée, ta commission tombe sur ton mobile money.",
+      "Les boutiques publient leurs produits. Tu les partages avec ton lien unique. Une fois la vente confirmée et reçue, ta commission est disponible 7 jours après réception (retrait à demander dès 2 000 FCFA).",
     heroCtaAffiliate: "Je veux gagner des commissions",
     heroCtaShop: "J'ai une boutique",
-    heroChecks: ["Inscription gratuite", "Payé par mobile money", "Sans recrutement, sans pyramide"],
+    heroChecks: [
+      "Disponible 7 jours après réception",
+      "Retrait à demander dès 2 000 FCFA",
+      "Sans recrutement, sans pyramide",
+    ],
     phone: {
       statusOf: "Statut d'Aïcha",
       ago: "il y a 5 min",
@@ -1069,13 +1073,14 @@ export const fr = {
     exampleKicker: "Exemple",
     exampleTitle: "Combien je gagne ?",
     exampleText:
-      "C'est la boutique qui fixe la commission. Elle est affichée avant que tu partages, et elle ne change plus une fois la commande passée.",
+      "C'est la boutique qui fixe la commission. Elle est affichée avant que tu partages et figée à la commande. Exemple : 2 ventes confirmées à 1 000 FCFA de commission permettent déjà un premier retrait à partir de 2 000 FCFA (disponible 7 jours après réception).",
     examplePriceLabel: "Prix du produit",
     examplePrice: 10000,
     exampleRateLabel: "Commission fixée par la boutique",
     exampleRate: 10,
-    exampleEarnLabel: "Tu gagnes",
-    exampleNote: "La boutique paie en plus une petite part à la plateforme. Toi, tu ne paies jamais rien.",
+    exampleEarnLabel: "Tu gagnes par vente",
+    exampleNote:
+      "Avec 2 ventes à 1 000 FCFA (= 2 000 FCFA), tu peux demander un retrait Mobile Money. La boutique paie en plus une part plateforme de 10 % de la commission.",
     charterKicker: "Charte éthique",
     charterTitle: "Gagner proprement, ou pas du tout",
     charterLink: "Lire la charte complète",

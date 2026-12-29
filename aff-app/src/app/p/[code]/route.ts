@@ -23,6 +23,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/p/[code]">) 
     where: { code },
     select: {
       id: true,
+      affiliate: { select: { promoCode: true } },
       product: {
         select: {
           id: true,
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/p/[code]">) 
   }
 
   const target = new URL(`/b/${link.product.shop.slug}/${link.product.id}`, request.url);
+  if (link.affiliate.promoCode) target.searchParams.set("aff", link.affiliate.promoCode);
   const response = NextResponse.redirect(target, 302);
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("X-Robots-Tag", "noindex");

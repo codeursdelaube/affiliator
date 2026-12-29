@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ReadingPage } from "@/components/legal/ReadingPage";
 import { Notice } from "@/components/ui/Notice";
+import { PRIVACY_DATA_LIST } from "@/config/privacy-data";
 import { APP_NAME } from "@/config/settings";
 
 export const metadata: Metadata = { title: "Confidentialité" };
 
 const list = "m-0 flex flex-col gap-2 pl-5";
 
-// TODO(juridique) : à faire relire avant le lancement (responsable du traitement, durées de
-// conservation exactes, autorité de contrôle du pays de lancement).
+// TODO(juridique) : à faire relire avant le lancement (responsable du traitement, durées légales exactes).
 export default function PrivacyPage() {
   return (
     <ReadingPage
@@ -25,26 +25,31 @@ export default function PrivacyPage() {
       sections={[
         {
           id: "collecte",
-          title: "Ce que nous collectons",
+          title: "Données collectées, finalité, destinataires et conservation",
           body: (
-            <ul className={list}>
-              <li>
-                <strong>Ton compte</strong> : nom, email (connexion Google ou code par email), numéro WhatsApp,
-                ville ; pour les affiliés, la date de naissance (il faut 18 ans pour retirer).
-              </li>
-              <li>
-                <strong>Les retraits</strong> : le numéro mobile money, vérifié par un code SMS, et
-                l’historique de tes gains et retraits.
-              </li>
-              <li>
-                <strong>Les commandes</strong> : nom, numéro WhatsApp, ville et message du client, transmis à
-                la boutique pour qu’elle le contacte et le livre.
-              </li>
-              <li>
-                <strong>Les clics sur les liens</strong> : une empreinte chiffrée (adresse IP tronquée et
-                navigateur). Nous ne stockons jamais ton adresse IP complète.
-              </li>
-            </ul>
+            <div className="flex flex-col gap-3">
+              <p className="m-0 text-sm text-text-2">
+                Cette liste est strictement identique à celle des{" "}
+                <Link href="/conditions#donnees">conditions d’utilisation</Link> et correspond aux champs
+                enregistrés dans la base de données.
+              </p>
+              <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                {PRIVACY_DATA_LIST.map((item) => (
+                  <li key={item.label} className="rounded-2xl border border-line bg-surface p-4 text-sm">
+                    <strong className="block text-[15px] text-text">{item.label}</strong>
+                    <span className="mt-1 block text-text-2">
+                      <strong>Finalité :</strong> {item.purpose}
+                    </span>
+                    <span className="mt-0.5 block text-text-2">
+                      <strong>Destinataires :</strong> {item.recipients}
+                    </span>
+                    <span className="mt-0.5 block text-text-2">
+                      <strong>Conservation :</strong> {item.retention}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ),
         },
         {
@@ -59,31 +64,6 @@ export default function PrivacyPage() {
               </li>
               <li>Aucun cookie publicitaire, aucun traceur tiers.</li>
             </ul>
-          ),
-        },
-        {
-          id: "partage",
-          title: "Avec qui",
-          body: (
-            <ul className={list}>
-              <li>La boutique voit les coordonnées du client de ses commandes, jamais celles des affiliés.</li>
-              <li>L’affilié voit ses ventes, sans le numéro des clients.</li>
-              <li>
-                Nos prestataires techniques, uniquement pour faire fonctionner le service : hébergement de
-                l’application et de la base de données, connexion Google, paiements et retraits mobile money
-                (SasPay), envoi des SMS de vérification.
-              </li>
-            </ul>
-          ),
-        },
-        {
-          id: "conservation",
-          title: "Combien de temps",
-          body: (
-            <p className="m-0">
-              Les données du compte sont gardées tant que le compte existe. Les écritures d’argent (commissions,
-              recharges, retraits) sont conservées pour la comptabilité, même après la fermeture du compte.
-            </p>
           ),
         },
         {

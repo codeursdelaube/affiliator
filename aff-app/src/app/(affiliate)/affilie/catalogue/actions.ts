@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { initialMembershipStatus } from "@/lib/affiliate";
 import { countryOfPhone } from "@/lib/phone";
+import { canWithdrawByAge } from "@/lib/profile-rules";
 import { requireRole } from "@/server/auth";
 import { ensureAffiliateLink, shareableProductWhere } from "@/server/affiliate/queries";
 import { db } from "@/server/db";
@@ -20,6 +21,8 @@ const schema = z.object({ productId: z.string().min(1).max(40) });
  */
 export async function joinProgramAction(fd: FormData) {
   const profile = await requireRole("AFFILIATE");
+  // Mineur confirmé (< 18 ans) : partage et adhésion bloqués côté serveur.
+  if (profile.birthDate && !canWithdrawByAge(profile.birthDate)) return;
   const parsed = schema.safeParse({ productId: fd.get("productId") });
   if (!parsed.success) return;
   const { productId } = parsed.data;

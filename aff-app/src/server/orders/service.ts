@@ -148,13 +148,24 @@ export async function createOrder(input: NewOrderInput): Promise<{ number: strin
       cookie = { affiliateId: fromCookie.affiliateId, source: "LINK" };
     }
   }
-  const candidateId = (promo ?? cookie)?.affiliateId;
+  let phoneBinding: AttributionCandidate | null = null;
+  if (!promo && !cookie) {
+    const binding = await db.affiliatePhoneBinding.findUnique({
+      where: { shopId_customerPhone: { shopId: product.shopId, customerPhone: input.customerPhone } },
+      select: { affiliateId: true, expiresAt: true },
+    });
+    if (binding && binding.expiresAt > new Date() && (await eligibleAffiliate(binding.affiliateId, product))) {
+      phoneBinding = { affiliateId: binding.affiliateId, source: "LINK" };
+    }
+  }
+  const candidateId = (promo ?? cookie ?? phoneBinding)?.affiliateId;
   const phones = candidateId
     ? await db.profile.findUnique({ where: { id: candidateId }, select: { phone: true, payoutPhone: true } })
     : null;
   const attribution = chooseAttribution({
     promo,
     cookie,
+    phoneBinding,
     customerPhone: input.customerPhone,
     affiliatePhones: candidateId ? { [candidateId]: [phones?.phone, phones?.payoutPhone] } : {},
   });
@@ -175,7 +186,7 @@ export async function createOrder(input: NewOrderInput): Promise<{ number: strin
     const number = newOrderNumber();
     const confirmToken = newConfirmToken();
     try {
-      await db.order.create({
+      const created = await db.order.create({
         data: {
           number,
           confirmToken,
@@ -189,6 +200,9 @@ export async function createOrder(input: NewOrderInput): Promise<{ number: strin
           note: input.note,
           quantity: input.quantity,
           unitPrice: product.price,
+          events: {
+            create: { fromStatus: null, toStatus: "NEW", actorRole: "CUSTOMER" },
+          },
           commission:
             attribution && program && amounts && amounts.affiliateAmount > 0
               ? {
@@ -203,7 +217,24 @@ export async function createOrder(input: NewOrderInput): Promise<{ number: strin
                 }
               : undefined,
         },
+        select: { id: true },
       });
+      // Lie le numéro client à l'affilié pendant 30 jours pour cette boutique (même en changeant d'appareil).
+      if (attribution && created.id) {
+        const expiresAt = addDays(new Date(), 30);
+        await db.affiliatePhoneBinding
+          .upsert({
+            where: { shopId_customerPhone: { shopId: product.shopId, customerPhone: input.customerPhone } },
+            create: {
+              shopId: product.shopId,
+              customerPhone: input.customerPhone,
+              affiliateId: attribution.affiliateId,
+              expiresAt,
+            },
+            update: { affiliateId: attribution.affiliateId, expiresAt },
+          })
+          .catch(() => undefined);
+      }
       return { number, confirmToken };
     } catch (error) {
       if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
@@ -254,6 +285,17 @@ export async function applyShopAction(shopId: string, orderId: string, action: S
       data,
     });
     if (moved.count !== 1) throw new OrderError("conflict");
+    const nextStatus =
+      action === "confirm" ? "CONFIRMED" : action === "deliver" ? "DELIVERED" : "CANCELLED";
+    await tx.orderEvent.create({
+      data: {
+        orderId: order.id,
+        fromStatus: order.status,
+        toStatus: nextStatus,
+        actorRole: "SHOP",
+        actorId: order.shop.ownerId,
+      },
+    });
 
     const c = order.commission;
     if (!c) return;
@@ -354,11 +396,15 @@ export async function markReceived(orderId: string): Promise<boolean> {
     if (!order) throw new OrderError("not_found");
     const now = new Date();
     const hasCommission = order.commission?.status === "LOCKED";
+    const nextStatus = hasCommission ? "RECEIVED" : "VALIDATED";
     const moved = await tx.order.updateMany({
       where: { id: orderId, status: "DELIVERED" },
-      data: { status: hasCommission ? "RECEIVED" : "VALIDATED", receivedAt: now },
+      data: { status: nextStatus, receivedAt: now },
     });
     if (moved.count !== 1) return false;
+    await tx.orderEvent.create({
+      data: { orderId, fromStatus: "DELIVERED", toStatus: nextStatus, actorRole: "CUSTOMER" },
+    });
     if (hasCommission && order.commission) {
       const settings = await getSettings();
       const days = order.shop.program?.validationDays ?? settings.defaultValidationDays;
@@ -381,6 +427,9 @@ export async function reportProblem(number: string, token: string, reason: strin
       data: { status: "DISPUTED" },
     });
     if (moved.count !== 1) throw new OrderError("conflict");
+    await tx.orderEvent.create({
+      data: { orderId: order.id, fromStatus: order.status, toStatus: "DISPUTED", actorRole: "CUSTOMER", reason },
+    });
     await tx.commission.updateMany({
       where: { orderId: order.id, status: { in: ["LOCKED", "MATURING"] } },
       data: { status: "FROZEN" },

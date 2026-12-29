@@ -24,17 +24,18 @@ export function normalizePromoCode(input: string | null | undefined): string | n
 export type AttributionCandidate = { affiliateId: string; source: "PROMO_CODE" | "LINK" };
 
 /**
- * Priorité d'attribution : code promo saisi > cookie du dernier lien > aucune.
+ * Priorité d'attribution : code promo saisi > cookie du dernier lien > numéro client lié (30 j) > aucune.
  * Chaque candidat a déjà été vérifié (affilié accepté, programme actif, même boutique).
  * Auto-achat : si le téléphone du client est celui de l'affilié, pas de commission.
  */
 export function chooseAttribution(input: {
   promo: AttributionCandidate | null;
   cookie: AttributionCandidate | null;
+  phoneBinding?: AttributionCandidate | null;
   customerPhone: string;
   affiliatePhones: Record<string, readonly (string | null | undefined)[]>;
 }): AttributionCandidate | null {
-  const candidate = input.promo ?? input.cookie;
+  const candidate = input.promo ?? input.cookie ?? input.phoneBinding ?? null;
   if (!candidate) return null;
   const phones = input.affiliatePhones[candidate.affiliateId] ?? [];
   if (phones.some((p) => p && p === input.customerPhone)) return null;

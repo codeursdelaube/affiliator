@@ -4,7 +4,9 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { MAX_PRODUCT_IMAGES, PRODUCT_CATEGORIES } from "@/config/settings";
+import { CONTACT_BLOCK_MESSAGES, findContactInfo } from "@/lib/content-guard";
 import { t } from "@/lib/i18n/fr";
+import { canWithdrawByAge } from "@/lib/profile-rules";
 import { db } from "@/server/db";
 import { requireShop } from "@/server/shop/queries";
 import { ImageError, removeImages, uploadImage } from "@/server/storage";
@@ -42,7 +44,11 @@ const schema = z.object({
 
 /** Création ou modification d'un produit de la boutique connectée, photos comprises. */
 export async function saveProductAction(_prev: ProductFormState, fd: FormData): Promise<ProductFormState> {
-  const { shop } = await requireShop();
+  const { profile, shop } = await requireShop();
+  // Mineur confirmé (< 18 ans) : vente bloquée côté serveur.
+  if (profile.birthDate && !canWithdrawByAge(profile.birthDate)) {
+    return { status: "error", message: "Il faut avoir 18 ans pour publier ou vendre des produits sur Affiliator." };
+  }
 
   let order: unknown = [];
   try {
@@ -75,6 +81,10 @@ export async function saveProductAction(_prev: ProductFormState, fd: FormData): 
     };
   }
   const data = parsed.data;
+  const titleContact = findContactInfo(data.title);
+  if (titleContact) return { status: "error", errors: { title: CONTACT_BLOCK_MESSAGES[titleContact] } };
+  const descContact = findContactInfo(data.description);
+  if (descContact) return { status: "error", errors: { description: CONTACT_BLOCK_MESSAGES[descContact] } };
   if (data.order.length === 0) return { status: "error", errors: { photos: p.photoNeeded } };
   if (new Set(data.order).size !== data.order.length) {
     return { status: "error", errors: { photos: "Photo en double détectée." } };
