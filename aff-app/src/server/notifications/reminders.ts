@@ -1,6 +1,14 @@
 import "server-only";
 import { subHours } from "date-fns";
-import { AFFILIATE_TIPS, SHOP_TIPS, threeDayBucket, weekKey } from "@/lib/notifications";
+import {
+  AFFILIATE_TIPS,
+  isNewYearDay,
+  newYearDedupeKey,
+  newYearMessage,
+  SHOP_TIPS,
+  threeDayBucket,
+  weekKey,
+} from "@/lib/notifications";
 import { db } from "@/server/db";
 import type { JobReport } from "@/server/orders/jobs";
 import { getSettings } from "@/server/settings";
@@ -146,7 +154,29 @@ export async function runSmartReminders(now = new Date()): Promise<JobReport> {
     });
   }
 
-  // 6. Astuce hebdomadaire (lundi uniquement — jour UTC 1) pour boutiques et affiliés.
+  // 6. Vœux de bonne année (1er janvier uniquement, une seule fois par an et par compte).
+  if (isNewYearDay(now)) {
+    const year = now.getUTCFullYear();
+    const msg = newYearMessage(year);
+    const activeProfiles = await db.profile.findMany({
+      where: { status: "ACTIVE" },
+      select: { id: true, roles: true },
+      take: 5000,
+    });
+    for (const p of activeProfiles) {
+      const href = p.roles.includes("SHOP") ? "/boutique" : p.roles.includes("AFFILIATE") ? "/affilie" : "/";
+      await trySend({
+        profileId: p.id,
+        kind: "tip",
+        title: msg.title,
+        body: msg.body,
+        href,
+        dedupeKey: newYearDedupeKey(p.id, year),
+      });
+    }
+  }
+
+  // 7. Astuce hebdomadaire (lundi uniquement — jour UTC 1) pour boutiques et affiliés.
   if (now.getUTCDay() === 1) {
     const tipIndex = Math.floor(now.getTime() / (7 * 24 * 3600 * 1000));
     const shopTip = SHOP_TIPS[tipIndex % SHOP_TIPS.length];

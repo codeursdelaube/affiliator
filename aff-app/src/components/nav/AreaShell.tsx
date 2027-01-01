@@ -3,6 +3,7 @@ import { ArrowLeftRight, LogOut, UserRound } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { signOutAction } from "@/app/(public)/connexion/actions";
 import { Logo } from "@/components/brand/Logo";
+import { NewYearBanner } from "@/components/notifications/NewYearBanner";
 import { NotificationsBell } from "@/components/notifications/NotificationsBell";
 import { PushPrompt } from "@/components/notifications/PushPrompt";
 import { Avatar } from "@/components/ui/Avatar";
@@ -88,6 +89,7 @@ export function AreaShell({
               </Suspense>
             </div>
           ) : null}
+          {role !== "ADMIN" ? <NewYearBanner /> : null}
           {role !== "ADMIN" ? <PushPrompt /> : null}
           <Suspense fallback={<PageSkeleton />}>
             <RoleGate role={role}>{children}</RoleGate>

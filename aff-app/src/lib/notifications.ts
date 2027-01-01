@@ -47,6 +47,24 @@ export function threeDayBucket(date: Date): string {
   return String(Math.floor(date.getTime() / (3 * 24 * 3600 * 1000)));
 }
 
+/** Vrai uniquement le 1er janvier (UTC). */
+export function isNewYearDay(date: Date): boolean {
+  return date.getUTCMonth() === 0 && date.getUTCDate() === 1;
+}
+
+/** Clé de dédoublonnage unique par utilisateur et par année. */
+export function newYearDedupeKey(profileId: string, year: number): string {
+  return `new-year:${profileId}:${year}`;
+}
+
+/** Contenu des vœux du 1er janvier pour l'année indiquée. */
+export function newYearMessage(year: number): { title: string; body: string } {
+  return {
+    title: `Bonne année ${year}`,
+    body: `Toute l'équipe d'Affiliator te souhaite une excellente année ${year}, pleine de santé, de réussite et de belles ventes.`,
+  };
+}
+
 export const SHOP_TIPS: readonly { title: string; body: string; href: string }[] = [
   {
     title: "Astuce pour attirer plus d'affiliés",
